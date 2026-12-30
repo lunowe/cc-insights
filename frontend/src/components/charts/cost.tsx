@@ -229,7 +229,7 @@ export function CostChart({
         ...COMPONENTS.map((c) => ({
           kind: "Component",
           name: c.label,
-          cost: money(cost.byComponent[c.key]),
+          cost: cost.pricedEvents > 0 ? money(cost.byComponent[c.key]) : "—",
           share: formatPercent(cost.byComponent[c.key], cost.total),
           tokens: formatCompact(tokensBy[c.key]),
           events: "—",

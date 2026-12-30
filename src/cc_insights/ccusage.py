@@ -332,7 +332,7 @@ def _run(
         rows = _report(binary, root, config)
     try:
         return _match(buckets, rows)
-    except (KeyError, TypeError, AttributeError) as exc:
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
         raise CcusageError(f"ccusage printed an unexpected report: {exc!r}") from exc
 
 
@@ -384,7 +384,7 @@ def _match(buckets: Sequence[Bucket], rows: Iterable[dict[str, Any]]) -> list[Pr
                 f"ccusage counted {counted:,} of {sent:,} tokens for {bucket.model}")
         parts = row["modelBreakdowns"]
         prices.append(Price(
-            usd=row["totalCost"],
+            usd=float(row["totalCost"]),
             known=not any(p.get("missingPricing") for p in parts),
             estimated=any(p.get("estimatedPricing") for p in parts),
         ))

@@ -118,7 +118,9 @@ export function EnvironmentsChart({
 
   // Stacked in roster order, so a machine keeps its place as well as its hue.
   const series = roster.filter((h) =>
-    hosts.hosts.some((x) => x.hostId === h.hostId),
+    hosts.hosts.some(
+      (x) => x.hostId === h.hostId && (metric === "hours" || priced(x)),
+    ),
   )
   const config = Object.fromEntries(
     series.map((h) => [h.hostId, { label: h.hostname, color: colorOf(h.hostId) }]),
