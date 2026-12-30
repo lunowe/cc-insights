@@ -42,6 +42,7 @@ import os
 import re
 import sqlite3
 import subprocess
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -53,6 +54,10 @@ from cc_insights.ids import make_id
 # A git call on a stale network mount can hang forever. Five seconds is plenty
 # for a local `git remote get-url`, and one bad path must never abort a run.
 GIT_TIMEOUT_S = 5.0
+
+#: For all paths together, because the background job waits for this. Paths it
+#: does not get to keep their cached answer.
+PROBE_BUDGET_S = 60.0
 
 ORIGIN_GIT_REMOTE = "git_remote"
 ORIGIN_GIT_COMMON_DIR = "git_common_dir"
@@ -70,9 +75,13 @@ _H = 3_600_000.0  # ms per hour
 # remote URL normalization
 # --------------------------------------------------------------------------
 
-# scp-like syntax: [user@]host:path, where path does NOT start with "/".
-# A real URL ("https://host/...") is excluded because its path starts with "/".
-_SCP_RE = re.compile(r"^(?:(?P<user>[^/@]+)@)?(?P<host>[^/:@]+):(?P<path>[^/].*)$")
+# scp-like syntax: [user@]host:path. Without a user the path does NOT start
+# with "/", or a Windows path ("C:/repo") would be a host called C.
+_SCP_RE = re.compile(r"^(?:(?P<user>[^/@]+)@)?(?P<host>[^/:@]+):(?P<path>(?(user).|[^/]).*)$")
+
+# The user name and password of a URL, before anything parses it: they may hold
+# characters a parser refuses, or follow a prefix it does not know ("gcrypt::").
+_USERINFO_RE = re.compile(r"://[^/]*@")
 
 # ssh/git are the same repository as https; normalizing them together is what
 # lets an ssh checkout and an https checkout of one repo share a group.
@@ -96,12 +105,15 @@ def normalize_remote(url: str | None) -> str | None:
     """
     if not isinstance(url, str):
         return None
-    text = url.strip()
+    text = _USERINFO_RE.sub("://", url.strip())
     if not text:
         return None
 
     if "://" in text:
-        parts = urlsplit(text)
+        try:
+            parts = urlsplit(text)
+        except ValueError:  # `https://[bad/repo`: no evidence, not a crash
+            return None
         scheme = parts.scheme.lower()
         try:
             host = (parts.hostname or "").lower()
@@ -114,6 +126,8 @@ def normalize_remote(url: str | None) -> str | None:
             return urlunsplit((scheme, "", path, "", "")) or None
         if scheme in _SSH_LIKE:
             scheme = "https"
+        if ":" in host:  # IPv6, which urlsplit returns without its brackets
+            host = f"[{host}]"
         netloc = f"{host}:{port}" if port else host
         if path and not path.startswith("/"):
             path = "/" + path
@@ -225,7 +239,7 @@ def worktree_shape(root_path: str) -> WorktreeShape | None:
 @dataclass(slots=True)
 class Probe:
     exists: bool = False
-    git_ran: bool = False           # the binary executed; its answer is usable
+    git_ran: bool = False           # it is a repository and git answered
     remote: str | None = None       # raw, not yet normalized
     common_dir: str | None = None
 
@@ -258,18 +272,19 @@ def probe_path(root_path: str) -> Probe:
     if not p.exists:
         return p
 
-    ran, remote = _git(root_path, ["remote", "get-url", "origin"])
-    p.git_ran = ran
-    p.remote = remote
-
-    ran2, common = _git(root_path, ["rev-parse", "--path-format=absolute", "--git-common-dir"])
-    if not ran2 or common is None:
+    ran, common = _git(root_path, ["rev-parse", "--path-format=absolute", "--git-common-dir"])
+    if ran and common is None:
         # --path-format needs git >= 2.31; fall back and absolutize ourselves.
-        ran2, common = _git(root_path, ["rev-parse", "--git-common-dir"])
+        ran, common = _git(root_path, ["rev-parse", "--git-common-dir"])
         if common and not os.path.isabs(common):
             common = os.path.normpath(os.path.join(root_path, common))
-    p.git_ran = p.git_ran or ran2
+    if common is None:
+        # Not a repository, or no longer one, or git itself is broken: a macOS
+        # update leaves a `git` that only fails. None of them is news about
+        # which repository this was.
+        return p
     p.common_dir = common
+    p.git_ran, p.remote = _git(root_path, ["remote", "get-url", "origin"])
     return p
 
 
@@ -372,6 +387,9 @@ def load_probes(conn: sqlite3.Connection, host_id: str | None) -> dict[str, sqli
       answer is a perfectly good stand-in when we have none -- and it is what
       lets rule 1 group a project this machine has never checked out.
 
+    A row without git information is no answer. Every machine writes one for
+    every path it does not have, so it must not hide what another one knows.
+
     Ordering avoids a bare `detected_at DESC`: SQLite sorts NULLs first under
     DESC and PostgreSQL sorts them last, so the coalesce is what keeps the two
     engines agreeing. Ties break on host_id so the answer never depends on row
@@ -384,13 +402,18 @@ def load_probes(conn: sqlite3.Connection, host_id: str | None) -> dict[str, sqli
            ORDER BY coalesce(detected_at, 0) DESC, host_id ASC"""
     ).fetchall()
 
+    def knows(row: sqlite3.Row) -> bool:
+        return bool(row["git_remote"] or row["git_common_dir"])
+
     best: dict[str, sqlite3.Row] = {}
     for r in rows:
         pid = r["project_id"]
         current = best.get(pid)
-        if current is None:
-            best[pid] = r
-        elif r["host_id"] == host_id and current["host_id"] != host_id:
+        if (
+            current is None
+            or (knows(r) and not knows(current))
+            or (knows(r) and r["host_id"] == host_id)
+        ):
             best[pid] = r
     return best
 
@@ -708,6 +731,30 @@ def detect(
             )
         _probe_all(conn, projects, result, host_id=host_id, write=not dry_run)
 
+    if dry_run:
+        _plan(conn, projects, result)
+        return result
+
+    # Probing takes seconds, and this runs in the background, so someone may
+    # have pinned or renamed something since. Read again under the write lock,
+    # and plan and write from that.
+    owns_txn = not conn.in_transaction
+    if owns_txn:
+        conn.execute("BEGIN IMMEDIATE")
+    try:
+        projects = load_projects(conn, host_id)
+        _plan(conn, projects, result)
+        _apply(conn, projects, result)
+        if owns_txn:
+            conn.execute("COMMIT")
+    except BaseException:
+        if owns_txn and conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise
+    return result
+
+
+def _plan(conn: sqlite3.Connection, projects: list[Project], result: GroupingResult) -> None:
     planner = _Planner(projects)
     planner.run()
 
@@ -726,9 +773,6 @@ def detect(
             result.by_rule[rule] = result.by_rule.get(rule, 0) + 1
 
     _score(conn, projects, result)
-    if not dry_run:
-        _apply(conn, projects, result)
-    return result
 
 
 def _probe_all(
@@ -757,7 +801,11 @@ def _probe_all(
         )
     }
     ts = now_ms()
+    deadline = time.monotonic() + PROBE_BUDGET_S
     for p in projects:
+        if time.monotonic() > deadline:
+            result.probe_failures.append(f"stopped after {PROBE_BUDGET_S:g} s: git is slow")
+            break
         if paths.flavor(p.root_path) != paths.LOCAL:
             # A path from another machine. `os.path.isdir` would say False and
             # we would record path_exists = 0, marking a colleague's live
@@ -779,7 +827,8 @@ def _probe_all(
         p.detected_at = ts
         if probe.exists and probe.git_ran:
             # Only overwrite when git actually answered. A path that has since
-            # disappeared -- or a machine without git -- keeps what it learned.
+            # disappeared, or lost its git data, or a machine without a working
+            # git keeps what it learned.
             remote, common = probe.remote, probe.common_dir
             p.git_remote = probe.remote
             p.git_common_dir = probe.common_dir
@@ -795,7 +844,10 @@ def _probe_all(
                        git_common_dir = excluded.git_common_dir,
                        path_exists    = excluded.path_exists,
                        detected_at    = excluded.detected_at""",
-                (p.project_id, host_id, remote, common, p.path_exists, p.detected_at),
+                # Normalized, so no user name or password is kept, also not one
+                # that an older version stored.
+                (p.project_id, host_id, normalize_remote(remote), common, p.path_exists,
+                 p.detected_at),
             )
 
 

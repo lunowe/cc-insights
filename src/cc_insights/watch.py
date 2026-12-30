@@ -46,7 +46,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol, Sequence
 
-from cc_insights import ccusage, cost as cost_mod, db, derive, ingest
+from cc_insights import ccusage, cost as cost_mod, db, derive, grouping, ingest
 from cc_insights.config import Config
 from cc_insights.live import HEARTBEAT_S, LiveState
 
@@ -159,6 +159,8 @@ class Cycle:
     errors: list[str] = field(default_factory=list)
     #: False when ccusage failed, so some costs are older than the events.
     priced: bool = True
+    #: False when grouping failed, so a new path may still stand on its own.
+    grouped: bool = True
     #: True when this cycle caught up on costs an earlier one could not price.
     caught_up: bool = False
 
@@ -189,13 +191,15 @@ def run_cycle(
     sources: Sequence[str] | None = None,
     full: bool = False,
     reprice: bool = False,
+    regroup: bool = False,
 ) -> Cycle:
-    """Ingest, derive and price once. Never raises for a bad log file.
+    """Ingest, derive, group and price once. Never raises for a bad log file.
 
     `full=True` re-derives and re-prices the whole database, which is what a
     first pass after a schema or price change needs. Otherwise both are scoped
     to the sessions this ingest actually wrote to. `reprice=True` prices
-    everything whatever changed, to catch up after a cycle that could not.
+    everything whatever changed, to catch up after a cycle that could not, and
+    `regroup=True` does so for the project groups.
     """
     started = time.perf_counter()
     cycle = Cycle(at=db.now_ms(), changed_files=changed_files)
@@ -208,6 +212,14 @@ def run_cycle(
     scope = None if full else sorted(stats.session_ids)
     if full or scope:
         derive.derive(conn, idle_threshold_s=config.idle_threshold_s, session_ids=scope)
+    # Asking git about every path takes seconds on a large history, so a cycle
+    # does it only when a new path showed up.
+    if full or regroup or stats.projects_written:
+        try:
+            grouping.detect(conn, host_id=config.host_id)
+        except Exception as exc:
+            cycle.grouped = False
+            cycle.errors.append(f"groups not updated: {exc}")
     if full or scope or reprice:
         try:
             cost_mod.derive_costs(conn, config.config_dir, session_ids=None if reprice else scope)
@@ -263,14 +275,14 @@ def watch(
 
     # `behind`: some costs are older than the events. `full`: the next pass has
     # to redo everything, because it is the first or the one before it broke.
-    behind, full, tried = False, True, 0.0
+    behind, full, grouped, tried = False, True, True, 0.0
 
     def attempt(changed: set[str]) -> None:
-        nonlocal behind, full, tried, worked
+        nonlocal behind, full, grouped, tried, worked
         try:
             cycle = run_cycle(conn, config, changed_files=len(changed), sources=sources,
-                              full=full, reprice=behind)
-            behind, full = not cycle.priced, False
+                              full=full, reprice=behind, regroup=not grouped)
+            behind, full, grouped = not cycle.priced, False, cycle.grouped
         except Exception as exc:
             # A database locked by another writer, a disk full, a bug: report
             # it and keep watching. Exiting here is how a watcher is quietly

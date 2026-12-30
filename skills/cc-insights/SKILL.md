@@ -121,8 +121,9 @@ wait.
      `cci price set <model> --input 0 --output 0` records them as free if the
      user wants. `database is locked` from `cci cost` means the background
      job is writing: retry after a few seconds.
-   - If one repo shows up as many projects (worktrees, subdirectories), run
-     `cci group auto --dry-run`, show the plan, then `cci group auto`.
+   - The background job folds a repo's worktrees and subdirectories into one
+     project by itself. To place a path by hand: `cci group set <path> --to
+     <project>`, which the job never changes.
 
    Dashboard: `cci serve` runs until stopped, so start it in the background.
    It opens http://localhost:8787 (`--port` changes the port, `--no-open`

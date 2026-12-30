@@ -177,12 +177,16 @@ def cmd_ingest(args: argparse.Namespace) -> int:
 
 
 def cmd_derive(args: argparse.Namespace) -> int:
-    """Spans, then costs.
+    """Spans, then project groups, then costs.
 
-    `derive.py` owns spans and `cost.py` owns costs; they stay separate
-    modules because they change for different reasons. They run together here
-    because a dashboard that has just re-derived its hours and still shows
-    yesterday's money is not a subtlety anyone will forgive.
+    `derive.py` owns spans, `grouping.py` groups and `cost.py` costs; they stay
+    separate modules because they change for different reasons. They run
+    together here because a dashboard that has just re-derived its hours and
+    still shows yesterday's money, or a new worktree as a project of its own,
+    is not a subtlety anyone will forgive.
+
+    Groups are refreshed on every run, not on request, because a worktree is
+    only sure to be recognized while its folder still exists.
     """
     cfg, conn = _open_db(args)
     threshold = args.threshold or cfg.idle_threshold_s
@@ -193,6 +197,18 @@ def cmd_derive(args: argparse.Namespace) -> int:
             f"derived {d.spans:,} spans over {d.threads:,} threads "
             f"({d.active_ms / 3_600_000:,.1f} h active, idle threshold {threshold}s)"
         )
+        try:
+            # A probe is filed under this machine, which a database that was only
+            # ever synced into does not know yet.
+            db.upsert_host(conn, cfg.host_id, cfg.hostname, config_mod.host_os())
+            g = grouping.detect(conn, host_id=cfg.host_id)
+            if g.projects_moved:
+                print(f"  regrouped {g.projects_moved:,} path(s)")
+            for failure in g.probe_failures[:5]:
+                print(f"  probe failed: {failure}", file=sys.stderr)
+        except Exception as exc:
+            # The next run tries again. Costs and sync do not wait for it.
+            print(f"  groups not updated: {exc}", file=sys.stderr)
         if not args.no_cost:
             c = cost_mod.derive_costs(conn, cfg.config_dir)
     except ccusage.CcusageError as exc:
@@ -2451,11 +2467,11 @@ def build_parser() -> argparse.ArgumentParser:
                      help="limit to a source (repeatable): claude_code, codex, opencode")
     ing.set_defaults(fn=cmd_ingest)
 
-    der = sub.add_parser("derive", help="recompute active spans from ingested events")
+    der = sub.add_parser("derive", help="recompute active spans, project groups and costs")
     der.add_argument("--threshold", type=int, default=None,
                      help="idle threshold in seconds (default: from config)")
     der.add_argument("--no-cost", action="store_true",
-                     help="skip the cost pass (spans only)")
+                     help="skip the cost pass")
     der.set_defaults(fn=cmd_derive)
 
     sub.add_parser("stats", help="summarize agent usage").set_defaults(fn=cmd_stats)

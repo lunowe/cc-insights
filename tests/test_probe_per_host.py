@@ -249,6 +249,10 @@ def test_a_probe_never_launders_another_machines_remote_into_its_own_row(conn, t
     assert row["path_exists"] == 0
     assert row["git_remote"] is None
 
+    # And "not here" does not hide the desktop's answer from the next run.
+    grouping.detect(conn, host_id=LAPTOP, probe_fs=True)
+    assert conn.execute("SELECT name FROM project_group").fetchone()[0] == "borrowed"
+
 
 def test_probing_refuses_to_guess_which_machine_it_is(conn):
     """Two hosts and no host_id: filing the probe under either one is a lie."""

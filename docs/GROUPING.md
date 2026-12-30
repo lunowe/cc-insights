@@ -121,6 +121,7 @@ machine it means:
   describe a disk and the disk we can act on is this one; `git_remote`
   describes the *repository*, so a colleague's answer is a good stand-in — and
   it is what lets rule 1 group a project this machine never checked out.
+  A row without git information is not an answer, so it never hides another host's.
 - **Writing back** records only what this machine learned, falling back to
   what this machine previously learned. A remote borrowed from another host
   informs the ladder but is never copied into our own row, or first-hand and
@@ -135,11 +136,27 @@ A rule-3 or rule-4 match should adopt the ancestor's rule-1 group where one
 exists, so a worktree and its parent checkout land in the *same* group rather
 than two same-named ones.
 
+## When it runs
+
+`cci derive` refreshes the groups, so the 15-minute job does too, and `cci watch`
+refreshes them when it starts and whenever a new path shows up. It used to run
+only on `cci group auto`, by hand. Then every worktree made since the last time
+showed up as a project of its own: on the author's machine 707 paths in eight
+weeks. A worktree is also only sure to be recognized while its folder exists.
+It takes about 3 s for 893 paths, and stops asking git after a minute.
+
+Because nobody watches it run, git trouble changes nothing: a path that is no
+longer a repository, or a git that fails or hangs, keeps what was learned
+before. If grouping fails altogether, costs are still written.
+
+`cci group auto` still does the same on request, and `--dry-run` shows the plan.
+
 ## Manual override
 
 `project.group_pinned = 1` means a human placed this project.
-**`cci group auto` must never move a pinned project**, must never delete a
-group that has pinned members, and must report how many it skipped.
+**Detection must never move a pinned project**, not even one pinned while it
+runs, must never delete a group that has pinned members, and must report how
+many it skipped.
 
 This is the escape hatch: automatic detection will be wrong sometimes, and the
 human's answer is final.
