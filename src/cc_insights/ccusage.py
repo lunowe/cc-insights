@@ -77,7 +77,9 @@ class Release:
     @classmethod
     def load(cls, path: Path) -> "Release":
         doc = json.loads(path.read_text())
-        return cls(version=doc["version"], packages=doc["packages"])
+        return cls(version=doc["version"], packages={
+            target: {"url": p["url"], "integrity": p["integrity"]}
+            for target, p in doc["packages"].items()})
 
     def dump(self) -> str:
         return json.dumps({"version": self.version, "packages": self.packages}, indent=2) + "\n"
@@ -103,7 +105,7 @@ def current_release(config_dir: Path) -> Release:
     try:
         chosen = Release.load(config_dir / "ccusage" / "release.json")
         newer = chosen.order > pinned.order
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return pinned       # absent, or damaged: the pinned one always works
     return chosen if newer else pinned
 
@@ -328,7 +330,10 @@ def _run(
         config = root / "ccusage.json"
         config.write_text(json.dumps({"defaults": {"pricingOverrides": overrides}}))
         rows = _report(binary, root, config)
-    return _match(buckets, rows)
+    try:
+        return _match(buckets, rows)
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise CcusageError(f"ccusage printed an unexpected report: {exc!r}") from exc
 
 
 def _report(binary: Path, root: Path, config: Path) -> list[dict[str, Any]]:

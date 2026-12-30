@@ -296,7 +296,8 @@ def test_stopping_is_prompt_not_interval_bound(corpus):
     assert done.wait(5), "the loop slept through its stop event"
 
 
-def test_a_failing_cycle_does_not_stop_the_loop(corpus, monkeypatch):
+@pytest.mark.parametrize("broken", [1, 2])     # the first pass, and a later one
+def test_a_failing_cycle_does_not_stop_the_loop(corpus, monkeypatch, broken):
     """A locked database, a full disk, a bug: log it and keep watching."""
     conn, cfg, _ = corpus
     calls = []
@@ -305,20 +306,20 @@ def test_a_failing_cycle_does_not_stop_the_loop(corpus, monkeypatch):
 
     def flaky(*a, **kw):
         calls.append(kw)
-        if len(calls) == 2:
+        if len(calls) == broken:
             raise sqlite3.OperationalError("database is locked")
         return real(*a, **kw)
 
     monkeypatch.setattr(watch, "run_cycle", flaky)
     seen: list[watch.Cycle] = []
-    fake = FakeWatcher([set(), {"/a"}])
-    watch.watch(conn, cfg, interval_s=0, watcher=fake, max_cycles=4, on_cycle=seen.append)
+    fake = FakeWatcher([set(), {"/a"} if broken == 2 else set()])
+    watch.watch(conn, cfg, interval_s=0, watcher=fake, max_cycles=broken + 2, on_cycle=seen.append)
 
     # What it left half done is redone, though no file changes again.
-    assert len(calls) == 3
-    assert calls[2]["full"] and seen[2].caught_up
-    assert seen[1].errors and "locked" in seen[1].errors[0]
-    assert seen[2].errors == []      # recovered
+    assert len(calls) == broken + 1
+    assert "locked" in seen[broken - 1].errors[0]
+    assert calls[broken]["full"] and seen[broken].caught_up
+    assert seen[broken].errors == []      # recovered
 
 
 def test_a_scan_failure_does_not_stop_the_loop(corpus):

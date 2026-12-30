@@ -223,6 +223,14 @@ def test_an_update_that_cannot_price_is_not_adopted(tmp_path, monkeypatch):
     assert ccusage.current_release(tmp_path) == before
 
 
+def test_a_report_in_another_shape_is_an_error_callers_expect():
+    bucket = ccusage.Bucket("known", [ccusage.Request(ts=T0, input=1)])
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(ccusage, "_report", lambda *a: [{"sessionId": "0", "tokens": 1}])
+        with pytest.raises(ccusage.CcusageError, match="unexpected report"):
+            ccusage._run(ccusage.PINNED_PATH, [bucket], {})
+
+
 # --- the migration ------------------------------------------------------
 
 

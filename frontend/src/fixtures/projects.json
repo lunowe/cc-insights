@@ -13,7 +13,8 @@
    "threads": 254,
    "firstTs": 1780909492000,
    "lastTs": 1789771117000,
-   "cost": 325.468693
+   "cost": 325.468693,
+   "pricedEvents": 4606
   },
   {
    "projectId": "68845b73eb36aa530cec3df8b55403a1",
@@ -28,7 +29,8 @@
    "threads": 145,
    "firstTs": 1780926309000,
    "lastTs": 1789749084000,
-   "cost": 193.895825
+   "cost": 193.895825,
+   "pricedEvents": 2502
   },
   {
    "projectId": "7e4d76bc9bb44c0d9480630aa4cf891c",
@@ -43,7 +45,8 @@
    "threads": 118,
    "firstTs": 1772660257000,
    "lastTs": 1788898920000,
-   "cost": 112.902599
+   "cost": 112.902599,
+   "pricedEvents": 1774
   },
   {
    "projectId": "21715fab98531ece6b3865177299449e",
@@ -58,7 +61,8 @@
    "threads": 95,
    "firstTs": 1772720526000,
    "lastTs": 1789135949000,
-   "cost": 99.346705
+   "cost": 99.346705,
+   "pricedEvents": 1464
   },
   {
    "projectId": "0e6ecd47ee9d088e4db9d5a8d5c9c267",
@@ -73,7 +77,8 @@
    "threads": 58,
    "firstTs": 1773241428000,
    "lastTs": 1789083691000,
-   "cost": 55.818713
+   "cost": 55.818713,
+   "pricedEvents": 1012
   },
   {
    "projectId": "5a4c46a814f1a702bf71ea866e45a5f6",
@@ -88,7 +93,8 @@
    "threads": 44,
    "firstTs": 1772448622000,
    "lastTs": 1789414970000,
-   "cost": 57.914792
+   "cost": 57.914792,
+   "pricedEvents": 777
   },
   {
    "projectId": "e6079574ce6411419ac9d1b652e3026d",
@@ -103,7 +109,8 @@
    "threads": 45,
    "firstTs": 1772732707000,
    "lastTs": 1789412755000,
-   "cost": 45.709295
+   "cost": 45.709295,
+   "pricedEvents": 720
   },
   {
    "projectId": "69e40ab1715ee6f8e675dbe06971433d",
@@ -118,7 +125,8 @@
    "threads": 36,
    "firstTs": 1772649669000,
    "lastTs": 1788542698000,
-   "cost": 40.502761
+   "cost": 40.502761,
+   "pricedEvents": 685
   },
   {
    "projectId": "c7dc8804ce5e4547f41deba76a9ad4fb",
@@ -133,7 +141,8 @@
    "threads": 35,
    "firstTs": 1772641622000,
    "lastTs": 1788735659000,
-   "cost": 31.292892
+   "cost": 31.292892,
+   "pricedEvents": 462
   },
   {
    "projectId": "6865638df4b356417c06985bd75ed6a0",
@@ -148,7 +157,8 @@
    "threads": 33,
    "firstTs": 1773225177000,
    "lastTs": 1789742291000,
-   "cost": 43.357194
+   "cost": 43.357194,
+   "pricedEvents": 568
   },
   {
    "projectId": "44674f7d12117f21340a17594ffed6ed",
@@ -163,7 +173,8 @@
    "threads": 34,
    "firstTs": 1772535382000,
    "lastTs": 1787838061000,
-   "cost": 35.485448
+   "cost": 35.485448,
+   "pricedEvents": 540
   },
   {
    "projectId": "cbcdb4c1877dd801a7fde0a9d6612ad5",
@@ -178,7 +189,8 @@
    "threads": 27,
    "firstTs": 1772467708000,
    "lastTs": 1787343133000,
-   "cost": 27.666591
+   "cost": 27.666591,
+   "pricedEvents": 423
   },
   {
    "projectId": "19781b2aaf326e23505ba2fa3993f5ed",
@@ -193,7 +205,8 @@
    "threads": 28,
    "firstTs": 1772625499000,
    "lastTs": 1788695487000,
-   "cost": 28.634217
+   "cost": 28.634217,
+   "pricedEvents": 427
   },
   {
    "projectId": "0751654fb1b7ee7496c0029ba8818212",
@@ -208,7 +221,8 @@
    "threads": 25,
    "firstTs": 1773924199000,
    "lastTs": 1787667493000,
-   "cost": 31.033314
+   "cost": 31.033314,
+   "pricedEvents": 417
   },
   {
    "projectId": "597feb4af559db60cc541ca6c1e107f1",
@@ -223,7 +237,8 @@
    "threads": 21,
    "firstTs": 1774027003000,
    "lastTs": 1786633782000,
-   "cost": 40.361332
+   "cost": 40.361332,
+   "pricedEvents": 447
   },
   {
    "projectId": "8dff24874a90214815ff29ce54c7d7f8",
@@ -238,7 +253,8 @@
    "threads": 22,
    "firstTs": 1773583117000,
    "lastTs": 1789467113000,
-   "cost": 26.303936
+   "cost": 26.303936,
+   "pricedEvents": 302
   },
   {
    "projectId": "b55750305cb3216ff145307aae749582",
@@ -253,7 +269,8 @@
    "threads": 25,
    "firstTs": 1772727328000,
    "lastTs": 1789143987000,
-   "cost": 42.435747
+   "cost": 42.435747,
+   "pricedEvents": 471
   },
   {
    "projectId": "6e678aa8deb265faee2ff3d79bc818a7",
@@ -268,7 +285,8 @@
    "threads": 23,
    "firstTs": 1773396928000,
    "lastTs": 1789472874000,
-   "cost": 17.799632
+   "cost": 17.799632,
+   "pricedEvents": 322
   },
   {
    "projectId": "089cc72aa65b9bf800ddb1e991bbf4e7",
@@ -283,7 +301,8 @@
    "threads": 15,
    "firstTs": 1773072436000,
    "lastTs": 1787230406000,
-   "cost": 21.907755
+   "cost": 21.907755,
+   "pricedEvents": 271
   },
   {
    "projectId": "316accc72cd4544860b04c04721888ba",
@@ -298,7 +317,8 @@
    "threads": 13,
    "firstTs": 1773664799000,
    "lastTs": 1787937422000,
-   "cost": 15.417647
+   "cost": 15.417647,
+   "pricedEvents": 223
   },
   {
    "projectId": "508ae420d403038d0a71a54706ccf771",
@@ -313,7 +333,8 @@
    "threads": 16,
    "firstTs": 1772551366000,
    "lastTs": 1787231757000,
-   "cost": 13.680443
+   "cost": 13.680443,
+   "pricedEvents": 246
   },
   {
    "projectId": "166731d40f0772c9bd051335cf34c42a",
@@ -328,7 +349,8 @@
    "threads": 17,
    "firstTs": 1773865701000,
    "lastTs": 1786048589000,
-   "cost": 19.318318
+   "cost": 19.318318,
+   "pricedEvents": 315
   },
   {
    "projectId": "a4c39b76708ef354646c8157b1a035c4",
@@ -343,7 +365,8 @@
    "threads": 5,
    "firstTs": 1772796293000,
    "lastTs": 1789035389000,
-   "cost": 12.47201
+   "cost": 12.47201,
+   "pricedEvents": 124
   },
   {
    "projectId": "023b078ed44948b83957c7d987b4ce83",
@@ -358,7 +381,8 @@
    "threads": 9,
    "firstTs": 1772532625000,
    "lastTs": 1777026786000,
-   "cost": 15.119019
+   "cost": 15.119019,
+   "pricedEvents": 178
   },
   {
    "projectId": "b73783d9f701105dc2cd0096d665b650",
@@ -373,7 +397,8 @@
    "threads": 6,
    "firstTs": 1774976704000,
    "lastTs": 1788894660000,
-   "cost": 16.576773
+   "cost": 16.576773,
+   "pricedEvents": 151
   },
   {
    "projectId": "961836bd170e41f71b17a6ca95fcdce5",
@@ -388,7 +413,8 @@
    "threads": 5,
    "firstTs": 1774374992000,
    "lastTs": 1786896798000,
-   "cost": 4.336255
+   "cost": 4.336255,
+   "pricedEvents": 61
   },
   {
    "projectId": "76307fa4737b56779ad4241621f6f1f0",
@@ -403,7 +429,8 @@
    "threads": 2,
    "firstTs": 1775758007000,
    "lastTs": 1775759386000,
-   "cost": 0.552877
+   "cost": 0.552877,
+   "pricedEvents": 20
   }
  ],
  "currency": "USD"

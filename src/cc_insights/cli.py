@@ -330,7 +330,7 @@ def cmd_price_list(args: argparse.Namespace) -> int:
     finally:
         conn.close()
     if not card:
-        print("nothing priced yet \u2014 run `cci cost`")
+        print("nothing priced yet \u2014 run `cci ingest`, then `cci cost`")
         return 0
     print(f"\n{'MODEL':<32} {'INPUT':>8} {'OUTPUT':>8} {'CACHE R':>8} {'WRITE 5M':>8} "
           f"{'WRITE 1H':>8}")
@@ -491,6 +491,10 @@ def cmd_stats(args: argparse.Namespace) -> int:
         if s.unpriced_tokens:
             print(f"  excludes {s.unpriced_tokens / 1e6:,.1f}M tokens with no price.")
         print("  full breakdown: cci cost")
+    elif s.unpriced_tokens and not s.waiting_tokens:
+        print("\nLIST-PRICE EQUIVALENT")
+        print(f"  {s.unpriced_tokens / 1e6:,.1f}M tokens, none with a known price."
+              " Details: cci cost")
     elif s.unpriced_tokens:
         print("\nLIST-PRICE EQUIVALENT")
         print(f"  {s.unpriced_tokens / 1e6:,.1f}M tokens not priced yet. Run: cci cost")
@@ -2297,7 +2301,8 @@ def cmd_sync_status(args: argparse.Namespace) -> int:
 def _cycle_line(cycle: watch_mod.Cycle) -> str:
     when = datetime.fromtimestamp(cycle.at / 1000).strftime("%H:%M:%S")
     if cycle.errors:
-        return f"{when}  {len(cycle.errors)} error(s): {cycle.errors[0]}"
+        stored = f"+{cycle.events_inserted:,} events, " if cycle.events_inserted else ""
+        return f"{when}  {stored}{len(cycle.errors)} error(s): {cycle.errors[0]}"
     # The delta, then where it left the corpus -- in that order, because the
     # second is the number someone glancing at a terminal is looking for.
     return (
@@ -2379,7 +2384,7 @@ def cmd_watch(args: argparse.Namespace) -> int:
     def report(cycle: watch_mod.Cycle) -> None:
         # A cycle that changed nothing prints nothing: a watcher that scrolls
         # while you are not working is a watcher you stop reading.
-        if not quiet and (cycle.did_work or cycle.errors):
+        if not quiet and (cycle.did_work or cycle.caught_up or cycle.errors):
             print(_cycle_line(cycle), flush=True)
         if pusher is not None:
             pusher(cycle)

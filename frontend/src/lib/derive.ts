@@ -55,6 +55,7 @@ export type ProjectInfo = {
    * from `meta`, which carries no cost.
    */
   cost: number
+  pricedEvents: number
 }
 
 export type ProjectIndex = Map<string, ProjectInfo>
@@ -78,6 +79,7 @@ export function buildProjectIndex(meta: Meta, base: Projects): ProjectIndex {
       // unprobed, which is exactly what `null` means. Never `false`.
       pathExists: null,
       cost: 0,
+      pricedEvents: 0,
     })
   }
   for (const p of base.projects) {
@@ -90,6 +92,7 @@ export function buildProjectIndex(meta: Meta, base: Projects): ProjectIndex {
       groupPinned: p.groupPinned,
       pathExists: p.pathExists,
       cost: p.cost,
+      pricedEvents: p.pricedEvents,
     })
   }
   return index
@@ -286,6 +289,7 @@ export function deriveProjects(
       firstTs: a.firstTs,
       lastTs: a.lastTs,
       cost: known?.cost ?? 0,
+      pricedEvents: known?.pricedEvents ?? 0,
     }
   })
   projects.sort((a, b) => b.activeMs - a.activeMs)

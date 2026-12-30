@@ -261,12 +261,32 @@ def watch(
     worked = 0
     cycles = 0
 
+    # `behind`: some costs are older than the events. `full`: the next pass has
+    # to redo everything, because it is the first or the one before it broke.
+    behind, full, tried = False, True, 0.0
+
+    def attempt(changed: set[str]) -> None:
+        nonlocal behind, full, tried, worked
+        try:
+            cycle = run_cycle(conn, config, changed_files=len(changed), sources=sources,
+                              full=full, reprice=behind)
+            behind, full = not cycle.priced, False
+        except Exception as exc:
+            # A database locked by another writer, a disk full, a bug: report
+            # it and keep watching. Exiting here is how a watcher is quietly
+            # not running when someone needs it.
+            log.warning("watch cycle failed: %r", exc)
+            cycle = Cycle(at=db.now_ms(), changed_files=len(changed), errors=[repr(exc)])
+            # Its events may be stored without spans or costs, and the files
+            # they came from may never change again.
+            behind = full = True
+        tried = time.monotonic()
+        _report(cycle, live, on_cycle)
+        worked += bool(cycle.did_work)
+
     _scan(watcher)  # prime: everything looks new the first time
-    cycle = run_cycle(conn, config, sources=sources, full=True)
-    _report(cycle, live, on_cycle)
-    worked += bool(cycle.did_work)
+    attempt(set())
     cycles += 1
-    behind, broke, tried = not cycle.priced, False, time.monotonic()
 
     while max_cycles is None or cycles < max_cycles:
         # Waiting on the stop event rather than sleeping is what makes Ctrl-C
@@ -283,22 +303,7 @@ def watch(
         if not changed and not retry:
             continue
 
-        try:
-            cycle = run_cycle(conn, config, changed_files=len(changed), sources=sources,
-                              full=broke, reprice=behind)
-            behind, broke = not cycle.priced, False
-        except Exception as exc:
-            # A database locked by another writer, a disk full, a bug: report
-            # it and keep watching. Exiting here is how a watcher is quietly
-            # not running when someone needs it.
-            log.warning("watch cycle failed: %r", exc)
-            cycle = Cycle(at=db.now_ms(), changed_files=len(changed), errors=[repr(exc)])
-            # Its events may be stored without spans or costs, and the files
-            # they came from may never change again.
-            behind = broke = True
-        tried = time.monotonic()
-        _report(cycle, live, on_cycle)
-        worked += bool(cycle.did_work)
+        attempt(changed)
 
     return worked
 

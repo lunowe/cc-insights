@@ -700,14 +700,17 @@ def projects(conn: sqlite3.Connection, f: Filters = Filters()) -> dict:
     # `sessions`, `threads` and `activeMs`. This is the classic fan-out trap
     # and the reason the two aggregates stay apart.
     costs = {
-        r["projectId"]: r["nano"] for r in _rows(conn, f"""
-            SELECT p.project_id AS projectId, coalesce(sum({TOTAL_NANO}), 0) AS nano
+        r["projectId"]: r for r in _rows(conn, f"""
+            SELECT p.project_id AS projectId, coalesce(sum({TOTAL_NANO}), 0) AS nano,
+                   sum(CASE WHEN uc.unpriced IS NULL THEN uc.events ELSE 0 END) AS priced
             {_FROM}{_JOIN_COST}
             JOIN project p ON p.project_id = s.project_id
             {where} GROUP BY 1""", params)
     }
     for r in rows:
-        r["cost"] = _units(costs.get(r["projectId"], 0))
+        money = costs.get(r["projectId"], {"nano": 0, "priced": 0})
+        r["cost"] = _units(money["nano"])
+        r["pricedEvents"] = money["priced"]
     return {"projects": rows, "currency": CURRENCY}
 
 

@@ -240,6 +240,8 @@ export type Projects = {
     lastTs: number
     /** List-price equivalent, in `currency`. Not a bill. */
     cost: number
+    /** 0 = nothing here has a price, so `cost` is unknown, not free. */
+    pricedEvents: number
   }[]
   currency: string
 }

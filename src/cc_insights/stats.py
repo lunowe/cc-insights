@@ -38,6 +38,8 @@ class Summary:
     #: tokens that have no price, or none yet. Never a bill -- see cost.py.
     cost: float = 0.0
     unpriced_tokens: int = 0
+    #: The part of those that no pricing run has reached yet.
+    waiting_tokens: int = 0
 
 
 _H = 3_600_000.0  # ms per hour
@@ -129,9 +131,13 @@ def summarize(conn: sqlite3.Connection) -> Summary:
     s.tokens = (row[0], row[1], row[2])
 
     s.cost = cost.total(conn)
-    s.unpriced_tokens = max(0, _scalar(
+    used = _scalar(
         conn, """SELECT coalesce(sum(coalesce(input_tokens, 0) + coalesce(output_tokens, 0)
                      + coalesce(cache_read_tokens, 0) + coalesce(cache_write_tokens, 0)), 0)
                  FROM event""")
-        - _scalar(conn, "SELECT coalesce(sum(tokens), 0) FROM usage_cost WHERE unpriced IS NULL"))
+    reached, priced = conn.execute(
+        "SELECT coalesce(sum(tokens), 0),"
+        " coalesce(sum(CASE WHEN unpriced IS NULL THEN tokens END), 0) FROM usage_cost").fetchone()
+    s.unpriced_tokens = max(0, used - priced)
+    s.waiting_tokens = max(0, used - reached)
     return s

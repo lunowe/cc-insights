@@ -225,7 +225,9 @@ type Projects = {
               pathExists: boolean | null;
               activeMs: number; sessions: number; threads: number;
               firstTs: number; lastTs: number;
-              cost: number }[];   // list-price equivalent, in `currency`
+              cost: number;           // list-price equivalent, in `currency`
+              // 0 = nothing here has a price, so `cost` is unknown, not free.
+              pricedEvents: number }[];
   currency: string;
 };
 
