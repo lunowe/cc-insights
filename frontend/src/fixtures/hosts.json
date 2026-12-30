@@ -1,0 +1,1411 @@
+{
+ "hosts": [
+  {
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "hostname": "demo-mbp.local",
+   "activeMs": 602029000,
+   "sessions": 372,
+   "threads": 757,
+   "firstTs": 1772448622000,
+   "lastTs": 1789742291000,
+   "tokens": 683117046,
+   "unpricedTokens": 0,
+   "cost": 855.946266
+  },
+  {
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "hostname": "build-01",
+   "activeMs": 346245000,
+   "sessions": 187,
+   "threads": 399,
+   "firstTs": 1780909492000,
+   "lastTs": 1789771117000,
+   "tokens": 419308723,
+   "unpricedTokens": 0,
+   "cost": 519.364518
+  }
+ ],
+ "days": [
+  {
+   "date": "2026-03-02",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5571000,
+   "cost": 3.586405
+  },
+  {
+   "date": "2026-03-03",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 6061000,
+   "cost": 14.362849
+  },
+  {
+   "date": "2026-03-04",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 6163000,
+   "cost": 6.178621
+  },
+  {
+   "date": "2026-03-05",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 8089000,
+   "cost": 6.4332
+  },
+  {
+   "date": "2026-03-06",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 3342000,
+   "cost": 2.533425
+  },
+  {
+   "date": "2026-03-09",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 8451000,
+   "cost": 16.385586
+  },
+  {
+   "date": "2026-03-10",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 3250000,
+   "cost": 2.502444
+  },
+  {
+   "date": "2026-03-11",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1980000,
+   "cost": 1.18219
+  },
+  {
+   "date": "2026-03-13",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 4091000,
+   "cost": 2.47111
+  },
+  {
+   "date": "2026-03-15",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 6252000,
+   "cost": 10.291709
+  },
+  {
+   "date": "2026-03-16",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 7499000,
+   "cost": 7.436517
+  },
+  {
+   "date": "2026-03-17",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2077000,
+   "cost": 1.429093
+  },
+  {
+   "date": "2026-03-18",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 7040000,
+   "cost": 17.366726
+  },
+  {
+   "date": "2026-03-19",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 11824000,
+   "cost": 7.470773
+  },
+  {
+   "date": "2026-03-20",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 6594000,
+   "cost": 10.517289
+  },
+  {
+   "date": "2026-03-23",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2354000,
+   "cost": 6.18167
+  },
+  {
+   "date": "2026-03-24",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5190000,
+   "cost": 7.356722
+  },
+  {
+   "date": "2026-03-25",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1112000,
+   "cost": 1.004782
+  },
+  {
+   "date": "2026-03-26",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1179000,
+   "cost": 0.8709
+  },
+  {
+   "date": "2026-03-27",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5539000,
+   "cost": 10.126069
+  },
+  {
+   "date": "2026-03-29",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1358000,
+   "cost": 1.641949
+  },
+  {
+   "date": "2026-03-31",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 6735000,
+   "cost": 13.841766
+  },
+  {
+   "date": "2026-04-01",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1362000,
+   "cost": 0.755662
+  },
+  {
+   "date": "2026-04-02",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1646000,
+   "cost": 1.075705
+  },
+  {
+   "date": "2026-04-06",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5129000,
+   "cost": 11.259461
+  },
+  {
+   "date": "2026-04-07",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 3843000,
+   "cost": 11.370966
+  },
+  {
+   "date": "2026-04-08",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2464000,
+   "cost": 10.348604
+  },
+  {
+   "date": "2026-04-09",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 3246000,
+   "cost": 1.510761
+  },
+  {
+   "date": "2026-04-10",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 10667000,
+   "cost": 8.217294
+  },
+  {
+   "date": "2026-04-11",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2493000,
+   "cost": 1.6542
+  },
+  {
+   "date": "2026-04-13",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5394000,
+   "cost": 2.372585
+  },
+  {
+   "date": "2026-04-14",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 4041000,
+   "cost": 2.98796
+  },
+  {
+   "date": "2026-04-16",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 710000,
+   "cost": 0.403085
+  },
+  {
+   "date": "2026-04-19",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 3053000,
+   "cost": 1.933285
+  },
+  {
+   "date": "2026-04-20",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 11751000,
+   "cost": 11.69746
+  },
+  {
+   "date": "2026-04-21",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 3356000,
+   "cost": 5.914628
+  },
+  {
+   "date": "2026-04-22",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 915000,
+   "cost": 1.207864
+  },
+  {
+   "date": "2026-04-23",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 7181000,
+   "cost": 5.137709
+  },
+  {
+   "date": "2026-04-24",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5211000,
+   "cost": 8.166417
+  },
+  {
+   "date": "2026-04-26",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 3142000,
+   "cost": 12.023584
+  },
+  {
+   "date": "2026-04-27",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 4036000,
+   "cost": 3.671881
+  },
+  {
+   "date": "2026-04-28",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1624000,
+   "cost": 2.858189
+  },
+  {
+   "date": "2026-04-29",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1739000,
+   "cost": 3.737556
+  },
+  {
+   "date": "2026-04-30",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 382000,
+   "cost": 0.104697
+  },
+  {
+   "date": "2026-05-01",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5753000,
+   "cost": 7.931718
+  },
+  {
+   "date": "2026-05-04",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 4154000,
+   "cost": 4.4819
+  },
+  {
+   "date": "2026-05-05",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1316000,
+   "cost": 3.307397
+  },
+  {
+   "date": "2026-05-06",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 375000,
+   "cost": 0.4598
+  },
+  {
+   "date": "2026-05-07",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5820000,
+   "cost": 9.743568
+  },
+  {
+   "date": "2026-05-08",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 7276000,
+   "cost": 5.039887
+  },
+  {
+   "date": "2026-05-09",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1222000,
+   "cost": 1.372353
+  },
+  {
+   "date": "2026-05-11",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5602000,
+   "cost": 13.123802
+  },
+  {
+   "date": "2026-05-12",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 4216000,
+   "cost": 3.74466
+  },
+  {
+   "date": "2026-05-13",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 10033000,
+   "cost": 7.493912
+  },
+  {
+   "date": "2026-05-14",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5604000,
+   "cost": 2.430205
+  },
+  {
+   "date": "2026-05-15",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 3234000,
+   "cost": 6.981373
+  },
+  {
+   "date": "2026-05-19",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5820000,
+   "cost": 4.805926
+  },
+  {
+   "date": "2026-05-20",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 206000,
+   "cost": 0.743842
+  },
+  {
+   "date": "2026-05-21",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5443000,
+   "cost": 14.501225
+  },
+  {
+   "date": "2026-05-22",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 3602000,
+   "cost": 2.859259
+  },
+  {
+   "date": "2026-05-24",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 362000,
+   "cost": 0.249845
+  },
+  {
+   "date": "2026-05-25",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2462000,
+   "cost": 3.244841
+  },
+  {
+   "date": "2026-05-26",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 6871000,
+   "cost": 20.470655
+  },
+  {
+   "date": "2026-05-27",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2932000,
+   "cost": 6.781535
+  },
+  {
+   "date": "2026-05-28",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 7264000,
+   "cost": 5.8592
+  },
+  {
+   "date": "2026-05-29",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 4317000,
+   "cost": 2.016516
+  },
+  {
+   "date": "2026-05-31",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2342000,
+   "cost": 2.240265
+  },
+  {
+   "date": "2026-06-01",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1481000,
+   "cost": 3.614386
+  },
+  {
+   "date": "2026-06-02",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 694000,
+   "cost": 3.019039
+  },
+  {
+   "date": "2026-06-04",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 239000,
+   "cost": 0.647416
+  },
+  {
+   "date": "2026-06-05",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 3471000,
+   "cost": 7.965819
+  },
+  {
+   "date": "2026-06-08",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 9951000,
+   "cost": 15.213617
+  },
+  {
+   "date": "2026-06-08",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 7227000,
+   "cost": 14.176789
+  },
+  {
+   "date": "2026-06-09",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 1833000,
+   "cost": 1.464632
+  },
+  {
+   "date": "2026-06-09",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 4167000,
+   "cost": 13.041945
+  },
+  {
+   "date": "2026-06-10",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2911000,
+   "cost": 1.750334
+  },
+  {
+   "date": "2026-06-11",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 11268000,
+   "cost": 24.49585
+  },
+  {
+   "date": "2026-06-11",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2843000,
+   "cost": 8.436842
+  },
+  {
+   "date": "2026-06-12",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 3492000,
+   "cost": 2.551741
+  },
+  {
+   "date": "2026-06-12",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 4915000,
+   "cost": 6.64709
+  },
+  {
+   "date": "2026-06-13",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 2565000,
+   "cost": 1.430117
+  },
+  {
+   "date": "2026-06-13",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1645000,
+   "cost": 2.58786
+  },
+  {
+   "date": "2026-06-14",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 2607000,
+   "cost": 2.39492
+  },
+  {
+   "date": "2026-06-15",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2063000,
+   "cost": 1.852463
+  },
+  {
+   "date": "2026-06-16",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 11980000,
+   "cost": 15.42351
+  },
+  {
+   "date": "2026-06-16",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 7645000,
+   "cost": 14.314772
+  },
+  {
+   "date": "2026-06-17",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 4931000,
+   "cost": 11.224618
+  },
+  {
+   "date": "2026-06-17",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5935000,
+   "cost": 6.464544
+  },
+  {
+   "date": "2026-06-18",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 6067000,
+   "cost": 4.198318
+  },
+  {
+   "date": "2026-06-18",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2192000,
+   "cost": 5.494476
+  },
+  {
+   "date": "2026-06-19",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 2218000,
+   "cost": 1.570428
+  },
+  {
+   "date": "2026-06-19",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1354000,
+   "cost": 2.979976
+  },
+  {
+   "date": "2026-06-20",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 3271000,
+   "cost": 5.886613
+  },
+  {
+   "date": "2026-06-22",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 824000,
+   "cost": 0.774909
+  },
+  {
+   "date": "2026-06-23",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 6166000,
+   "cost": 12.379877
+  },
+  {
+   "date": "2026-06-24",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 3635000,
+   "cost": 3.266764
+  },
+  {
+   "date": "2026-06-24",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5200000,
+   "cost": 4.439862
+  },
+  {
+   "date": "2026-06-25",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 5712000,
+   "cost": 16.518189
+  },
+  {
+   "date": "2026-06-25",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 4706000,
+   "cost": 7.825774
+  },
+  {
+   "date": "2026-06-26",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 3559000,
+   "cost": 10.147557
+  },
+  {
+   "date": "2026-06-26",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1495000,
+   "cost": 1.259822
+  },
+  {
+   "date": "2026-06-27",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 2972000,
+   "cost": 2.010496
+  },
+  {
+   "date": "2026-06-29",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 1947000,
+   "cost": 3.582679
+  },
+  {
+   "date": "2026-06-29",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 6156000,
+   "cost": 3.951103
+  },
+  {
+   "date": "2026-06-30",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 7783000,
+   "cost": 12.197989
+  },
+  {
+   "date": "2026-07-01",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 4959000,
+   "cost": 10.675854
+  },
+  {
+   "date": "2026-07-01",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1076000,
+   "cost": 2.842148
+  },
+  {
+   "date": "2026-07-02",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 9847000,
+   "cost": 15.931028
+  },
+  {
+   "date": "2026-07-02",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2924000,
+   "cost": 5.947457
+  },
+  {
+   "date": "2026-07-03",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 13806000,
+   "cost": 22.432973
+  },
+  {
+   "date": "2026-07-03",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2809000,
+   "cost": 9.321577
+  },
+  {
+   "date": "2026-07-05",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1756000,
+   "cost": 4.672582
+  },
+  {
+   "date": "2026-07-06",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 6499000,
+   "cost": 2.912838
+  },
+  {
+   "date": "2026-07-06",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 6367000,
+   "cost": 14.267092
+  },
+  {
+   "date": "2026-07-07",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 2280000,
+   "cost": 2.872972
+  },
+  {
+   "date": "2026-07-07",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1161000,
+   "cost": 3.174087
+  },
+  {
+   "date": "2026-07-08",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 5479000,
+   "cost": 8.623673
+  },
+  {
+   "date": "2026-07-08",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1950000,
+   "cost": 4.806374
+  },
+  {
+   "date": "2026-07-09",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 3400000,
+   "cost": 4.242498
+  },
+  {
+   "date": "2026-07-10",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 2073000,
+   "cost": 0.634733
+  },
+  {
+   "date": "2026-07-10",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1450000,
+   "cost": 2.368638
+  },
+  {
+   "date": "2026-07-12",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1434000,
+   "cost": 0.443895
+  },
+  {
+   "date": "2026-07-13",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 1210000,
+   "cost": 3.703912
+  },
+  {
+   "date": "2026-07-13",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 10722000,
+   "cost": 21.224358
+  },
+  {
+   "date": "2026-07-14",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2819000,
+   "cost": 0.811387
+  },
+  {
+   "date": "2026-07-15",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 5617000,
+   "cost": 5.936454
+  },
+  {
+   "date": "2026-07-15",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 6108000,
+   "cost": 3.244595
+  },
+  {
+   "date": "2026-07-16",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 510000,
+   "cost": 1.080037
+  },
+  {
+   "date": "2026-07-16",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2081000,
+   "cost": 4.232537
+  },
+  {
+   "date": "2026-07-17",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 3499000,
+   "cost": 6.845845
+  },
+  {
+   "date": "2026-07-17",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 829000,
+   "cost": 0.852198
+  },
+  {
+   "date": "2026-07-18",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 2035000,
+   "cost": 5.492401
+  },
+  {
+   "date": "2026-07-18",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1051000,
+   "cost": 2.809637
+  },
+  {
+   "date": "2026-07-20",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 505000,
+   "cost": 0.230557
+  },
+  {
+   "date": "2026-07-20",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 3449000,
+   "cost": 3.069148
+  },
+  {
+   "date": "2026-07-21",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 1763000,
+   "cost": 4.185901
+  },
+  {
+   "date": "2026-07-21",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 9793000,
+   "cost": 14.195625
+  },
+  {
+   "date": "2026-07-22",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 6222000,
+   "cost": 9.262548
+  },
+  {
+   "date": "2026-07-22",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1779000,
+   "cost": 3.308998
+  },
+  {
+   "date": "2026-07-23",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 7790000,
+   "cost": 6.19639
+  },
+  {
+   "date": "2026-07-24",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 2627000,
+   "cost": 1.579701
+  },
+  {
+   "date": "2026-07-24",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 8708000,
+   "cost": 8.814086
+  },
+  {
+   "date": "2026-07-26",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1837000,
+   "cost": 1.935425
+  },
+  {
+   "date": "2026-07-27",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 880000,
+   "cost": 1.863109
+  },
+  {
+   "date": "2026-07-27",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1080000,
+   "cost": 1.938824
+  },
+  {
+   "date": "2026-07-28",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 3794000,
+   "cost": 6.246474
+  },
+  {
+   "date": "2026-07-28",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2509000,
+   "cost": 5.456435
+  },
+  {
+   "date": "2026-07-29",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 1352000,
+   "cost": 1.747555
+  },
+  {
+   "date": "2026-07-29",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1504000,
+   "cost": 3.117964
+  },
+  {
+   "date": "2026-07-30",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 233000,
+   "cost": 0.236753
+  },
+  {
+   "date": "2026-07-30",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5079000,
+   "cost": 16.065643
+  },
+  {
+   "date": "2026-07-31",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 5230000,
+   "cost": 4.424274
+  },
+  {
+   "date": "2026-07-31",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 10922000,
+   "cost": 10.071833
+  },
+  {
+   "date": "2026-08-01",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 67000,
+   "cost": 0.11627
+  },
+  {
+   "date": "2026-08-03",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 11316000,
+   "cost": 8.867914
+  },
+  {
+   "date": "2026-08-03",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 7569000,
+   "cost": 9.550925
+  },
+  {
+   "date": "2026-08-04",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 4055000,
+   "cost": 9.416322
+  },
+  {
+   "date": "2026-08-04",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5214000,
+   "cost": 6.899706
+  },
+  {
+   "date": "2026-08-05",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 8968000,
+   "cost": 17.025374
+  },
+  {
+   "date": "2026-08-05",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 3895000,
+   "cost": 4.378496
+  },
+  {
+   "date": "2026-08-06",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 1417000,
+   "cost": 1.638123
+  },
+  {
+   "date": "2026-08-06",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1544000,
+   "cost": 1.280001
+  },
+  {
+   "date": "2026-08-07",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 7831000,
+   "cost": 16.054234
+  },
+  {
+   "date": "2026-08-07",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 4415000,
+   "cost": 7.643831
+  },
+  {
+   "date": "2026-08-08",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 3157000,
+   "cost": 7.654892
+  },
+  {
+   "date": "2026-08-10",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5683000,
+   "cost": 8.044259
+  },
+  {
+   "date": "2026-08-11",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1274000,
+   "cost": 6.335372
+  },
+  {
+   "date": "2026-08-12",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 6560000,
+   "cost": 2.485923
+  },
+  {
+   "date": "2026-08-13",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 1229000,
+   "cost": 1.144556
+  },
+  {
+   "date": "2026-08-13",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 4507000,
+   "cost": 10.551883
+  },
+  {
+   "date": "2026-08-14",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 78000,
+   "cost": 0.040116
+  },
+  {
+   "date": "2026-08-14",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 3951000,
+   "cost": 3.252245
+  },
+  {
+   "date": "2026-08-15",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 903000,
+   "cost": 1.921589
+  },
+  {
+   "date": "2026-08-16",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1050000,
+   "cost": 1.703062
+  },
+  {
+   "date": "2026-08-17",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 6908000,
+   "cost": 16.523655
+  },
+  {
+   "date": "2026-08-17",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 6509000,
+   "cost": 4.260436
+  },
+  {
+   "date": "2026-08-18",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 1649000,
+   "cost": 3.205464
+  },
+  {
+   "date": "2026-08-18",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 9719000,
+   "cost": 9.909147
+  },
+  {
+   "date": "2026-08-19",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 4176000,
+   "cost": 14.327398
+  },
+  {
+   "date": "2026-08-19",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2012000,
+   "cost": 0.681061
+  },
+  {
+   "date": "2026-08-20",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 6026000,
+   "cost": 5.310113
+  },
+  {
+   "date": "2026-08-20",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 7715000,
+   "cost": 10.283534
+  },
+  {
+   "date": "2026-08-21",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 6709000,
+   "cost": 18.78454
+  },
+  {
+   "date": "2026-08-21",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 6926000,
+   "cost": 13.53564
+  },
+  {
+   "date": "2026-08-22",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 6003000,
+   "cost": 6.251906
+  },
+  {
+   "date": "2026-08-24",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 6758000,
+   "cost": 10.759488
+  },
+  {
+   "date": "2026-08-24",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 4785000,
+   "cost": 2.569916
+  },
+  {
+   "date": "2026-08-25",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 1752000,
+   "cost": 1.497513
+  },
+  {
+   "date": "2026-08-25",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 8927000,
+   "cost": 7.704227
+  },
+  {
+   "date": "2026-08-26",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 1435000,
+   "cost": 3.66051
+  },
+  {
+   "date": "2026-08-26",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1621000,
+   "cost": 2.332483
+  },
+  {
+   "date": "2026-08-27",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 2223000,
+   "cost": 6.828067
+  },
+  {
+   "date": "2026-08-27",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 7971000,
+   "cost": 15.240399
+  },
+  {
+   "date": "2026-08-28",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 6503000,
+   "cost": 14.553691
+  },
+  {
+   "date": "2026-08-28",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 7102000,
+   "cost": 10.112515
+  },
+  {
+   "date": "2026-08-29",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 481000,
+   "cost": 1.034739
+  },
+  {
+   "date": "2026-08-29",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2542000,
+   "cost": 7.106738
+  },
+  {
+   "date": "2026-08-31",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 1260000,
+   "cost": 0.397659
+  },
+  {
+   "date": "2026-08-31",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 437000,
+   "cost": 0.701063
+  },
+  {
+   "date": "2026-09-01",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 4864000,
+   "cost": 3.847054
+  },
+  {
+   "date": "2026-09-01",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 4283000,
+   "cost": 5.900715
+  },
+  {
+   "date": "2026-09-02",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 4896000,
+   "cost": 2.451708
+  },
+  {
+   "date": "2026-09-02",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 2323000,
+   "cost": 5.64911
+  },
+  {
+   "date": "2026-09-03",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 8162000,
+   "cost": 11.885124
+  },
+  {
+   "date": "2026-09-03",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1887000,
+   "cost": 0.573195
+  },
+  {
+   "date": "2026-09-04",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 5134000,
+   "cost": 11.843333
+  },
+  {
+   "date": "2026-09-04",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1354000,
+   "cost": 3.68868
+  },
+  {
+   "date": "2026-09-05",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1105000,
+   "cost": 0.928729
+  },
+  {
+   "date": "2026-09-06",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1431000,
+   "cost": 5.202283
+  },
+  {
+   "date": "2026-09-07",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 3279000,
+   "cost": 9.226724
+  },
+  {
+   "date": "2026-09-07",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 373000,
+   "cost": 0.891412
+  },
+  {
+   "date": "2026-09-08",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 4772000,
+   "cost": 8.394935
+  },
+  {
+   "date": "2026-09-09",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 380000,
+   "cost": 0.298964
+  },
+  {
+   "date": "2026-09-09",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 509000,
+   "cost": 1.550754
+  },
+  {
+   "date": "2026-09-10",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 2154000,
+   "cost": 4.866828
+  },
+  {
+   "date": "2026-09-10",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5020000,
+   "cost": 7.174516
+  },
+  {
+   "date": "2026-09-11",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 5855000,
+   "cost": 4.01205
+  },
+  {
+   "date": "2026-09-11",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 6171000,
+   "cost": 5.772466
+  },
+  {
+   "date": "2026-09-12",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 1806000,
+   "cost": 1.37975
+  },
+  {
+   "date": "2026-09-12",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1561000,
+   "cost": 1.452641
+  },
+  {
+   "date": "2026-09-13",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 3279000,
+   "cost": 2.282006
+  },
+  {
+   "date": "2026-09-14",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 7845000,
+   "cost": 9.510234
+  },
+  {
+   "date": "2026-09-14",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 5494000,
+   "cost": 3.623445
+  },
+  {
+   "date": "2026-09-15",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 6473000,
+   "cost": 5.054618
+  },
+  {
+   "date": "2026-09-15",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 779000,
+   "cost": 0.827452
+  },
+  {
+   "date": "2026-09-16",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 8104000,
+   "cost": 4.719164
+  },
+  {
+   "date": "2026-09-17",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 3914000,
+   "cost": 4.524755
+  },
+  {
+   "date": "2026-09-18",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 7271000,
+   "cost": 8.362826
+  },
+  {
+   "date": "2026-09-18",
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "activeMs": 1184000,
+   "cost": 2.418216
+  },
+  {
+   "date": "2026-09-19",
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "activeMs": 491000,
+   "cost": 0.400905
+  }
+ ],
+ "currency": "USD"
+}

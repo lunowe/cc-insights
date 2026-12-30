@@ -12,78 +12,83 @@
   },
   {
    "weekday": 0,
+   "hour": 10,
+   "activeMs": 2521000
+  },
+  {
+   "weekday": 0,
    "hour": 11,
-   "activeMs": 7026000
+   "activeMs": 9743000
   },
   {
    "weekday": 0,
    "hour": 12,
-   "activeMs": 8176000
+   "activeMs": 11191000
   },
   {
    "weekday": 0,
    "hour": 13,
-   "activeMs": 9884000
+   "activeMs": 16259000
   },
   {
    "weekday": 0,
    "hour": 14,
-   "activeMs": 8780000
+   "activeMs": 13067000
   },
   {
    "weekday": 0,
    "hour": 15,
-   "activeMs": 3487000
+   "activeMs": 9507000
   },
   {
    "weekday": 0,
    "hour": 16,
-   "activeMs": 13843000
+   "activeMs": 18662000
   },
   {
    "weekday": 0,
    "hour": 17,
-   "activeMs": 17174000
+   "activeMs": 25699000
   },
   {
    "weekday": 0,
    "hour": 18,
-   "activeMs": 18942000
+   "activeMs": 24320000
   },
   {
    "weekday": 0,
    "hour": 19,
-   "activeMs": 7031000
+   "activeMs": 10768000
   },
   {
    "weekday": 0,
    "hour": 20,
-   "activeMs": 8047000
+   "activeMs": 10679000
   },
   {
    "weekday": 0,
    "hour": 21,
-   "activeMs": 10900000
+   "activeMs": 15157000
   },
   {
    "weekday": 0,
    "hour": 22,
-   "activeMs": 12280000
+   "activeMs": 15027000
   },
   {
    "weekday": 0,
    "hour": 23,
-   "activeMs": 5458000
+   "activeMs": 6786000
   },
   {
    "weekday": 1,
    "hour": 0,
-   "activeMs": 4291000
+   "activeMs": 6061000
   },
   {
    "weekday": 1,
    "hour": 1,
-   "activeMs": 3048000
+   "activeMs": 3827000
   },
   {
    "weekday": 1,
@@ -98,77 +103,77 @@
   {
    "weekday": 1,
    "hour": 10,
-   "activeMs": 1494000
+   "activeMs": 2060000
   },
   {
    "weekday": 1,
    "hour": 11,
-   "activeMs": 3926000
+   "activeMs": 8134000
   },
   {
    "weekday": 1,
    "hour": 12,
-   "activeMs": 6297000
+   "activeMs": 8770000
   },
   {
    "weekday": 1,
    "hour": 13,
-   "activeMs": 9950000
+   "activeMs": 11184000
   },
   {
    "weekday": 1,
    "hour": 14,
-   "activeMs": 4832000
+   "activeMs": 8011000
   },
   {
    "weekday": 1,
    "hour": 15,
-   "activeMs": 9029000
+   "activeMs": 10935000
   },
   {
    "weekday": 1,
    "hour": 16,
-   "activeMs": 18465000
+   "activeMs": 22834000
   },
   {
    "weekday": 1,
    "hour": 17,
-   "activeMs": 8226000
+   "activeMs": 12649000
   },
   {
    "weekday": 1,
    "hour": 18,
-   "activeMs": 8372000
+   "activeMs": 17578000
   },
   {
    "weekday": 1,
    "hour": 19,
-   "activeMs": 11110000
+   "activeMs": 22303000
   },
   {
    "weekday": 1,
    "hour": 20,
-   "activeMs": 7131000
+   "activeMs": 13127000
   },
   {
    "weekday": 1,
    "hour": 21,
-   "activeMs": 6408000
+   "activeMs": 8077000
   },
   {
    "weekday": 1,
    "hour": 22,
-   "activeMs": 7358000
+   "activeMs": 8627000
   },
   {
    "weekday": 1,
    "hour": 23,
-   "activeMs": 6834000
+   "activeMs": 6986000
   },
   {
    "weekday": 2,
    "hour": 0,
-   "activeMs": 662000
+   "activeMs": 1278000
   },
   {
    "weekday": 2,
@@ -183,82 +188,82 @@
   {
    "weekday": 2,
    "hour": 10,
-   "activeMs": 618000
+   "activeMs": 1608000
   },
   {
    "weekday": 2,
    "hour": 11,
-   "activeMs": 1334000
+   "activeMs": 2408000
   },
   {
    "weekday": 2,
    "hour": 12,
-   "activeMs": 8216000
+   "activeMs": 11638000
   },
   {
    "weekday": 2,
    "hour": 13,
-   "activeMs": 6020000
+   "activeMs": 9350000
   },
   {
    "weekday": 2,
    "hour": 14,
-   "activeMs": 6714000
+   "activeMs": 11435000
   },
   {
    "weekday": 2,
    "hour": 15,
-   "activeMs": 2955000
+   "activeMs": 8777000
   },
   {
    "weekday": 2,
    "hour": 16,
-   "activeMs": 8375000
+   "activeMs": 18393000
   },
   {
    "weekday": 2,
    "hour": 17,
-   "activeMs": 10167000
+   "activeMs": 22671000
   },
   {
    "weekday": 2,
    "hour": 18,
-   "activeMs": 5117000
+   "activeMs": 13989000
   },
   {
    "weekday": 2,
    "hour": 19,
-   "activeMs": 3752000
+   "activeMs": 5274000
   },
   {
    "weekday": 2,
    "hour": 20,
-   "activeMs": 3363000
+   "activeMs": 7657000
   },
   {
    "weekday": 2,
    "hour": 21,
-   "activeMs": 3520000
+   "activeMs": 7620000
   },
   {
    "weekday": 2,
    "hour": 22,
-   "activeMs": 3266000
+   "activeMs": 5209000
   },
   {
    "weekday": 2,
    "hour": 23,
-   "activeMs": 4529000
+   "activeMs": 8015000
   },
   {
    "weekday": 3,
    "hour": 0,
-   "activeMs": 3184000
+   "activeMs": 4225000
   },
   {
    "weekday": 3,
    "hour": 1,
-   "activeMs": 1416000
+   "activeMs": 1830000
   },
   {
    "weekday": 3,
@@ -278,82 +283,82 @@
   {
    "weekday": 3,
    "hour": 10,
-   "activeMs": 1288000
+   "activeMs": 2527000
   },
   {
    "weekday": 3,
    "hour": 11,
-   "activeMs": 6647000
+   "activeMs": 7049000
   },
   {
    "weekday": 3,
    "hour": 12,
-   "activeMs": 9031000
+   "activeMs": 12331000
   },
   {
    "weekday": 3,
    "hour": 13,
-   "activeMs": 14437000
+   "activeMs": 20809000
   },
   {
    "weekday": 3,
    "hour": 14,
-   "activeMs": 8708000
+   "activeMs": 9751000
   },
   {
    "weekday": 3,
    "hour": 15,
-   "activeMs": 8013000
+   "activeMs": 13880000
   },
   {
    "weekday": 3,
    "hour": 16,
-   "activeMs": 5821000
+   "activeMs": 9813000
   },
   {
    "weekday": 3,
    "hour": 17,
-   "activeMs": 11559000
+   "activeMs": 17762000
   },
   {
    "weekday": 3,
    "hour": 18,
-   "activeMs": 11354000
+   "activeMs": 20965000
   },
   {
    "weekday": 3,
    "hour": 19,
-   "activeMs": 4198000
+   "activeMs": 11915000
   },
   {
    "weekday": 3,
    "hour": 20,
-   "activeMs": 7683000
+   "activeMs": 11849000
   },
   {
    "weekday": 3,
    "hour": 21,
-   "activeMs": 4172000
+   "activeMs": 8596000
   },
   {
    "weekday": 3,
    "hour": 22,
-   "activeMs": 5234000
+   "activeMs": 6667000
   },
   {
    "weekday": 3,
    "hour": 23,
-   "activeMs": 8426000
+   "activeMs": 13364000
   },
   {
    "weekday": 4,
    "hour": 0,
-   "activeMs": 2523000
+   "activeMs": 2888000
   },
   {
    "weekday": 4,
    "hour": 1,
-   "activeMs": 4599000
+   "activeMs": 5890000
   },
   {
    "weekday": 4,
@@ -378,7 +383,7 @@
   {
    "weekday": 4,
    "hour": 10,
-   "activeMs": 965000
+   "activeMs": 1877000
   },
   {
    "weekday": 4,
@@ -388,72 +393,87 @@
   {
    "weekday": 4,
    "hour": 12,
-   "activeMs": 11099000
+   "activeMs": 13270000
   },
   {
    "weekday": 4,
    "hour": 13,
-   "activeMs": 7857000
+   "activeMs": 13076000
   },
   {
    "weekday": 4,
    "hour": 14,
-   "activeMs": 9248000
+   "activeMs": 12438000
   },
   {
    "weekday": 4,
    "hour": 15,
-   "activeMs": 3153000
+   "activeMs": 6839000
   },
   {
    "weekday": 4,
    "hour": 16,
-   "activeMs": 12521000
+   "activeMs": 18312000
   },
   {
    "weekday": 4,
    "hour": 17,
-   "activeMs": 18271000
+   "activeMs": 24676000
   },
   {
    "weekday": 4,
    "hour": 18,
-   "activeMs": 7907000
+   "activeMs": 15555000
   },
   {
    "weekday": 4,
    "hour": 19,
-   "activeMs": 10061000
+   "activeMs": 17538000
   },
   {
    "weekday": 4,
    "hour": 20,
-   "activeMs": 4932000
+   "activeMs": 14642000
   },
   {
    "weekday": 4,
    "hour": 21,
-   "activeMs": 9623000
+   "activeMs": 18866000
   },
   {
    "weekday": 4,
    "hour": 22,
-   "activeMs": 6342000
+   "activeMs": 12969000
   },
   {
    "weekday": 4,
    "hour": 23,
-   "activeMs": 4075000
+   "activeMs": 10225000
   },
   {
    "weekday": 5,
    "hour": 0,
-   "activeMs": 670000
+   "activeMs": 3450000
+  },
+  {
+   "weekday": 5,
+   "hour": 1,
+   "activeMs": 909000
   },
   {
    "weekday": 5,
    "hour": 2,
-   "activeMs": 4045000
+   "activeMs": 6123000
+  },
+  {
+   "weekday": 5,
+   "hour": 3,
+   "activeMs": 1591000
+  },
+  {
+   "weekday": 5,
+   "hour": 4,
+   "activeMs": 743000
   },
   {
    "weekday": 5,
@@ -462,43 +482,93 @@
   },
   {
    "weekday": 5,
+   "hour": 6,
+   "activeMs": 984000
+  },
+  {
+   "weekday": 5,
+   "hour": 10,
+   "activeMs": 1472000
+  },
+  {
+   "weekday": 5,
+   "hour": 11,
+   "activeMs": 690000
+  },
+  {
+   "weekday": 5,
    "hour": 12,
-   "activeMs": 630000
+   "activeMs": 1325000
   },
   {
    "weekday": 5,
    "hour": 13,
-   "activeMs": 1106000
+   "activeMs": 2196000
+  },
+  {
+   "weekday": 5,
+   "hour": 14,
+   "activeMs": 716000
   },
   {
    "weekday": 5,
    "hour": 16,
-   "activeMs": 965000
+   "activeMs": 1361000
   },
   {
    "weekday": 5,
    "hour": 17,
-   "activeMs": 1007000
+   "activeMs": 3245000
   },
   {
    "weekday": 5,
    "hour": 18,
-   "activeMs": 2104000
+   "activeMs": 2294000
   },
   {
    "weekday": 5,
    "hour": 19,
-   "activeMs": 1178000
+   "activeMs": 1915000
   },
   {
    "weekday": 5,
    "hour": 20,
-   "activeMs": 59000
+   "activeMs": 509000
   },
   {
    "weekday": 5,
    "hour": 21,
-   "activeMs": 148000
+   "activeMs": 2130000
+  },
+  {
+   "weekday": 5,
+   "hour": 22,
+   "activeMs": 2461000
+  },
+  {
+   "weekday": 5,
+   "hour": 23,
+   "activeMs": 646000
+  },
+  {
+   "weekday": 6,
+   "hour": 0,
+   "activeMs": 1005000
+  },
+  {
+   "weekday": 6,
+   "hour": 2,
+   "activeMs": 676000
+  },
+  {
+   "weekday": 6,
+   "hour": 4,
+   "activeMs": 528000
+  },
+  {
+   "weekday": 6,
+   "hour": 6,
+   "activeMs": 398000
   },
   {
    "weekday": 6,
@@ -533,22 +603,27 @@
   {
    "weekday": 6,
    "hour": 16,
-   "activeMs": 1788000
+   "activeMs": 1931000
   },
   {
    "weekday": 6,
    "hour": 17,
-   "activeMs": 1723000
+   "activeMs": 2801000
   },
   {
    "weekday": 6,
    "hour": 18,
-   "activeMs": 2030000
+   "activeMs": 2951000
   },
   {
    "weekday": 6,
    "hour": 19,
    "activeMs": 355000
+  },
+  {
+   "weekday": 6,
+   "hour": 20,
+   "activeMs": 535000
   },
   {
    "weekday": 6,
@@ -558,7 +633,7 @@
   {
    "weekday": 6,
    "hour": 22,
-   "activeMs": 375000
+   "activeMs": 977000
   },
   {
    "weekday": 6,

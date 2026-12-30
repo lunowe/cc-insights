@@ -51,12 +51,13 @@ from __future__ import annotations
 
 import collections
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Any, Literal, Mapping, Sequence
 
-from cc_insights import db, derive, pricing
-from cc_insights.cost import NANO
+from cc_insights import ccusage, db, derive
+from cc_insights.cost import CURRENCY, NANO, NO_RATE, TOTAL_NANO
 from cc_insights.grouping import PATH_EXISTS_ANY
 from cc_insights.config import Config
 
@@ -75,6 +76,7 @@ __all__ = [
     "agents",
     "heatmap",
     "cost",
+    "hosts",
     "ENDPOINTS",
 ]
 
@@ -107,6 +109,8 @@ class Filters:
     projects: list[str] | None = None
     groups: list[str] | None = None
     sources: list[str] | None = None
+    #: Host ids: which machine the work ran on.
+    hosts: list[str] | None = None
     ts_from: int | None = None
     ts_to: int | None = None
     role: Role = "all"
@@ -117,7 +121,7 @@ class Filters:
 
     @property
     def is_empty(self) -> bool:
-        return not (self.projects or self.groups or self.sources) and (
+        return not (self.projects or self.groups or self.sources or self.hosts) and (
             self.ts_from is None and self.ts_to is None and self.role == "all"
         )
 
@@ -125,7 +129,7 @@ class Filters:
     def from_query(cls, params: Mapping[str, Sequence[str]]) -> "Filters":
         """Build from `urllib.parse.parse_qs` output. Raises `FilterError`.
 
-        `project`, `group` and `source` are repeatable. `from`/`to` are epoch
+        `project`, `group`, `source` and `host` are repeatable. `from`/`to` are epoch
         ms; a repeated one takes the last value, matching how a browser treats
         a duplicated form field. Unknown parameters are ignored rather than
         rejected: a cache-buster in the URL is not a malformed filter.
@@ -137,6 +141,7 @@ class Filters:
             projects=[v for v in params.get("project", []) if v] or None,
             groups=[v for v in params.get("group", []) if v] or None,
             sources=[v for v in params.get("source", []) if v] or None,
+            hosts=[v for v in params.get("host", []) if v] or None,
             ts_from=_int_param(params, "from"),
             ts_to=_int_param(params, "to"),
             role=role,  # type: ignore[arg-type]
@@ -172,24 +177,21 @@ _FROM = (
 
 # Cost hangs off the same spans as everything else, so every filter means the
 # same thing for money as it does for time and there is no second filter path
-# to keep in sync. An event belongs to the span of its own thread whose closed
-# interval contains it, and derive separates consecutive spans of a thread by
-# more than the idle threshold, so it cannot match two.
+# to keep in sync. A cost row never crosses a span boundary and its `ts` is an
+# event inside its span, so it cannot match two.
 _JOIN_COST = (
-    " JOIN event_cost ec ON ec.thread_id = sp.thread_id"
-    " AND ec.ts >= sp.started_at AND ec.ts <= sp.ended_at"
+    " JOIN usage_cost uc ON uc.thread_id = sp.thread_id"
+    " AND uc.ts >= sp.started_at AND uc.ts <= sp.ended_at"
 )
 
-#: The same join against what could NOT be priced.
-_JOIN_UNPRICED = (
-    " JOIN event_unpriced eu ON eu.thread_id = sp.thread_id"
-    " AND eu.ts >= sp.started_at AND eu.ts <= sp.ended_at"
+#: The events inside those spans, by the same rule.
+_JOIN_EVENT = (
+    " JOIN event e ON e.thread_id = sp.thread_id"
+    " AND e.ts >= sp.started_at AND e.ts <= sp.ended_at"
 )
 
-#: One cost row summed to nano-units. Cache writes are two components, not
-#: one: a one-hour write costs 2x base input against 1.25x for five minutes.
-_COST_NANO = ("(ec.input_nano + ec.output_nano + ec.cache_read_nano"
-              " + ec.cache_write_nano + ec.cache_write_1h_nano)")
+_EVENT_TOKENS = ("(coalesce(e.input_tokens, 0) + coalesce(e.output_tokens, 0)"
+                 " + coalesce(e.cache_read_tokens, 0) + coalesce(e.cache_write_tokens, 0))")
 
 
 def _marks(n: int) -> str:
@@ -227,6 +229,9 @@ def _where(f: Filters, *extra: str) -> tuple[str, list[Any]]:
     if f.sources:
         clauses.append(f"s.source IN ({_marks(len(f.sources))})")
         params += list(f.sources)
+    if f.hosts:
+        clauses.append(f"s.host_id IN ({_marks(len(f.hosts))})")
+        params += list(f.hosts)
     if f.ts_from is not None:
         clauses.append("sp.started_at >= ?")     # inclusive
         params.append(f.ts_from)
@@ -272,79 +277,60 @@ def _units(nano: int | None) -> float:
     return round((nano or 0) / NANO, 6)
 
 
-def _currency(conn: sqlite3.Connection) -> str:
-    """The single currency behind the priced rows, or "mixed".
+def _cost_total(conn: sqlite3.Connection, f: "Filters") -> tuple[dict, dict]:
+    """Total and per-component cost over the surviving spans.
 
-    Adding euros to dollars behind one symbol is a kind of wrong that never
-    looks wrong, so it gets named instead of hidden.
+    Also returns the usage no pricing run has reached yet, as an `unpriced`
+    entry. Without it a database that was just migrated, or one where ccusage
+    could not be installed, would report $0 and nothing missing.
     """
-    rows = [r[0] for r in conn.execute(
-        """SELECT DISTINCT p.currency FROM model_price p
-           WHERE EXISTS (SELECT 1 FROM event_cost c WHERE c.model = p.model)""")]
-    return rows[0] if len(rows) == 1 else ("mixed" if rows else "USD")
-
-
-def _cost_total(conn: sqlite3.Connection, f: "Filters") -> dict:
-    """Total and per-component cost over the surviving spans."""
     where, params = _where(f)
     row = _one(conn, f"""
-        SELECT coalesce(sum({_COST_NANO}), 0) AS total,
-               coalesce(sum(ec.input_nano), 0) AS input,
-               coalesce(sum(ec.output_nano), 0) AS output,
-               coalesce(sum(ec.cache_read_nano), 0) AS cacheRead,
-               coalesce(sum(ec.cache_write_nano), 0) AS cacheWrite,
-               coalesce(sum(ec.cache_write_1h_nano), 0) AS cacheWrite1h,
-               coalesce(sum(ec.attributed), 0) AS attributed,
-               count(*) AS events
+        SELECT coalesce(sum({TOTAL_NANO}), 0) AS total,
+               coalesce(sum(uc.input_nano), 0) AS input,
+               coalesce(sum(uc.output_nano), 0) AS output,
+               coalesce(sum(uc.cache_read_nano), 0) AS cacheRead,
+               coalesce(sum(uc.cache_write_nano), 0) AS cacheWrite,
+               coalesce(sum(uc.cache_write_1h_nano), 0) AS cacheWrite1h,
+               coalesce(sum(CASE WHEN uc.unpriced IS NULL THEN uc.attributed END), 0)
+                   AS attributed,
+               coalesce(sum(CASE WHEN uc.unpriced IS NULL THEN uc.events END), 0) AS events,
+               coalesce(sum(CASE WHEN uc.unpriced IS NULL THEN uc.tokens END), 0) AS tokens,
+               coalesce(sum(uc.events), 0) AS seenEvents,
+               coalesce(sum(uc.tokens), 0) AS seenTokens
         {_FROM}{_JOIN_COST}{where}""", params)
+    used = _one(conn, f"""
+        SELECT coalesce(sum({_EVENT_TOKENS}), 0) AS tokens,
+               coalesce(sum(CASE WHEN {_EVENT_TOKENS} > 0 THEN 1 END), 0) AS events,
+               coalesce(sum(CASE WHEN e.cache_write_1h_tokens IS NULL
+                                 THEN e.cache_write_tokens END), 0) AS assumed
+        {_FROM}{_JOIN_EVENT}{where}""", params)
     return {
-        "total": _units(row.get("total")),
-        "currency": _currency(conn),
+        "total": _units(row["total"]),
+        "currency": CURRENCY,
         "byComponent": {
-            "input": _units(row.get("input")),
-            "output": _units(row.get("output")),
-            "cacheRead": _units(row.get("cacheRead")),
-            "cacheWrite": _units(row.get("cacheWrite")),
-            "cacheWrite1h": _units(row.get("cacheWrite1h")),
+            "input": _units(row["input"]),
+            "output": _units(row["output"]),
+            "cacheRead": _units(row["cacheRead"]),
+            "cacheWrite": _units(row["cacheWrite"]),
+            "cacheWrite1h": _units(row["cacheWrite1h"]),
         },
-        "pricedEvents": row.get("events", 0),
+        "pricedEvents": row["events"],
         # Codex records usage on events that name no model; those took theirs
         # from an earlier event in the same thread. Saying how many keeps the
         # inference visible instead of baked into the total.
-        "attributedEvents": row.get("attributed", 0),
-        "unpricedTokens": _unpriced_tokens(conn, f),
+        "attributedEvents": row["attributed"],
+        # Unknown, not free. A cost is quotable only next to what it missed.
+        "unpricedTokens": max(0, used["tokens"] - row["tokens"]),
         # Cache-write tokens priced at the five-minute rate because their
         # source never recorded a TTL. A floor, not a midpoint: the long
         # write is the expensive one.
-        "assumed5mTokens": _assumed_5m_tokens(conn, f),
+        "assumed5mTokens": used["assumed"],
+    }, {
+        "model": None, "reason": "not_yet",
+        "tokens": max(0, used["tokens"] - row["seenTokens"]),
+        "events": max(0, used["events"] - row["seenEvents"]),
     }
-
-
-def _assumed_5m_tokens(conn: sqlite3.Connection, f: "Filters") -> int:
-    """Cache-write tokens inside the surviving spans with no recorded TTL."""
-    where, params = _where(f)
-    joiner = " AND" if where else " WHERE"
-    return _scalar(conn, f"""
-        SELECT coalesce(sum(e.cache_write_tokens), 0)
-        {_FROM}
-        JOIN event e ON e.thread_id = sp.thread_id
-                    AND e.ts >= sp.started_at AND e.ts <= sp.ended_at
-        {where}{joiner} e.cache_write_tokens > 0 AND e.cache_write_1h_tokens IS NULL""",
-        params)
-
-
-def _unpriced_tokens(conn: sqlite3.Connection, f: "Filters") -> int:
-    """Tokens inside the surviving spans that no rate covered.
-
-    Carried next to every total on purpose: a cost is quotable only alongside
-    what it could not see.
-    """
-    where, params = _where(f)
-    return _scalar(
-        conn,
-        f"SELECT coalesce(sum(eu.tokens), 0){_FROM}{_JOIN_UNPRICED}{where}",
-        params,
-    )
 
 
 def _cost_by_local_day(conn: sqlite3.Connection, f: "Filters") -> dict[str, int]:
@@ -357,7 +343,7 @@ def _cost_by_local_day(conn: sqlite3.Connection, f: "Filters") -> dict[str, int]
     where, params = _where(f)
     acc: collections.Counter = collections.Counter()
     for ts, nano in conn.execute(
-        f"SELECT ec.ts, {_COST_NANO}{_FROM}{_JOIN_COST}{where}", tuple(params)
+        f"SELECT uc.ts, {TOTAL_NANO}{_FROM}{_JOIN_COST}{where}", tuple(params)
     ):
         acc[datetime.fromtimestamp(ts / 1000).strftime("%Y-%m-%d")] += nano
     return acc
@@ -374,10 +360,18 @@ def meta(conn: sqlite3.Connection, cfg: Config) -> dict:
     `projects` and `groups` here are LEFT JOINs so a project or group with no
     derived spans is still offered, with `activeMs` 0.
     """
-    host = _one(conn, "SELECT hostname FROM host ORDER BY last_seen DESC LIMIT 1")
     bounds = _one(conn, "SELECT min(ts) AS lo, max(ts) AS hi FROM event")
     return {
-        "hostname": host.get("hostname", "unknown"),
+        "hostname": cfg.hostname,
+        # The environment filter: every machine whose work is in this
+        # database. A roster, like `projects` and `groups` below.
+        "hosts": [{**r, "isLocal": r["hostId"] == cfg.host_id} for r in _rows(conn, """
+            SELECT h.host_id AS hostId, h.hostname AS hostname, h.os AS os,
+                   coalesce(sum(sp.ended_at - sp.started_at), 0) AS activeMs
+            FROM host h
+            LEFT JOIN session s ON s.host_id = h.host_id
+            LEFT JOIN span sp ON sp.session_id = s.id
+            GROUP BY 1, 2, 3 ORDER BY activeMs DESC, h.hostname""")],
         "firstTs": bounds.get("lo"),
         "lastTs": bounds.get("hi"),
         "sources": [
@@ -411,22 +405,15 @@ def meta(conn: sqlite3.Connection, cfg: Config) -> dict:
         ],
         "idleThresholdS": cfg.idle_threshold_s,
         # Where the money came from, so a dashboard can footnote its own
-        # totals without a second round trip. `unpricedModels` is the roster
-        # counterpart of /api/cost's filtered `unpriced`.
+        # totals without a second round trip.
         "pricing": {
-            "catalog": pricing.catalog_source(),
-            "currency": _currency(conn),
-            "approximations": [
-                {"model": m, "pricedAs": matched}
-                for m, matched in pricing.approximations(conn)
-            ],
-            "unpricedModels": [
-                r["model"] for r in _rows(conn, """
-                    SELECT DISTINCT e.model AS model FROM event e
-                    WHERE e.model IS NOT NULL
-                      AND NOT EXISTS (SELECT 1 FROM model_price p WHERE p.model = e.model)
-                    ORDER BY 1""")
-            ],
+            "engine": ccusage.engine(cfg.config_dir),
+            "currency": CURRENCY,
+            "estimatedModels": [r["model"] for r in _rows(
+                conn, "SELECT DISTINCT model FROM usage_cost WHERE estimated = 1 ORDER BY 1")],
+            "unpricedModels": [r["model"] for r in _rows(
+                conn, "SELECT DISTINCT model FROM usage_cost WHERE unpriced = ? ORDER BY 1",
+                (NO_RATE,))],
         },
         "generatedAt": db.now_ms(),
     }
@@ -470,10 +457,7 @@ def summary(conn: sqlite3.Connection, f: Filters = Filters()) -> dict:
                coalesce(sum(e.cache_read_tokens), 0) AS cacheRead,
                coalesce(sum(e.cache_write_tokens), 0) AS cacheWrite,
                coalesce(sum(e.cache_write_1h_tokens), 0) AS cacheWrite1h
-        {_FROM}
-        JOIN event e ON e.thread_id = sp.thread_id
-                    AND e.ts >= sp.started_at AND e.ts <= sp.ended_at
-        {where}""", params)
+        {_FROM}{_JOIN_EVENT}{where}""", params)
 
     return {
         "sessions": totals["sessions"],
@@ -491,7 +475,7 @@ def summary(conn: sqlite3.Connection, f: Filters = Filters()) -> dict:
             "t.is_subagent = 0 AND (sp.attended = 0 OR sp.attended IS NULL)"),
         "tokens": tokens,
         # A list-price equivalent, never a bill. See the money section above.
-        "cost": _cost_total(conn, f),
+        "cost": _cost_total(conn, f)[0],
     }
 
 
@@ -506,6 +490,7 @@ def timeline(conn: sqlite3.Connection, f: Filters = Filters()) -> dict:
     spans = _rows(conn, f"""
         SELECT sp.id AS spanId, sp.thread_id AS threadId, sp.session_id AS sessionId,
                s.project_id AS projectId, p.name AS projectName, s.source AS source,
+               s.host_id AS hostId,
                p.group_id AS groupId, g.name AS groupName,
                t.agent_name AS agentName, t.is_subagent AS isSubagent,
                t.parent_thread_id AS parentThreadId,
@@ -622,7 +607,7 @@ def daily(conn: sqlite3.Connection, f: Filters = Filters()) -> dict:
     """
     acc, per_src, pieces = _slice_by(conn, f, _Day)
     if not acc:
-        return {"days": [], "currency": _currency(conn)}
+        return {"days": [], "currency": CURRENCY}
     wall = {k: _union_ms(v) for k, v in pieces.items()}
     per_day_cost = _cost_by_local_day(conn, f)
     # A span is split at midnight with `while cur < b`, so one ending exactly
@@ -641,7 +626,7 @@ def daily(conn: sqlite3.Connection, f: Filters = Filters()) -> dict:
                      "bySource": dict(per_src.get(k, {})),
                      "cost": _units(per_day_cost.get(k, 0))})
         d += timedelta(days=1)
-    return {"days": days, "currency": _currency(conn)}
+    return {"days": days, "currency": CURRENCY}
 
 
 def heatmap(conn: sqlite3.Connection, f: Filters = Filters()) -> dict:
@@ -710,20 +695,23 @@ def projects(conn: sqlite3.Connection, f: Filters = Filters()) -> dict:
         # yet, which is not the same as "the directory is gone".
         r["pathExists"] = None if r["pathExists"] is None else bool(r["pathExists"])
 
-    # A second query rather than another join: joining event_cost into the
-    # same GROUP BY would multiply every row by its events and inflate
+    # A second query rather than another join: joining usage_cost into the
+    # same GROUP BY would multiply every row by its cost rows and inflate
     # `sessions`, `threads` and `activeMs`. This is the classic fan-out trap
     # and the reason the two aggregates stay apart.
     costs = {
-        r["projectId"]: r["nano"] for r in _rows(conn, f"""
-            SELECT p.project_id AS projectId, coalesce(sum({_COST_NANO}), 0) AS nano
+        r["projectId"]: r for r in _rows(conn, f"""
+            SELECT p.project_id AS projectId, coalesce(sum({TOTAL_NANO}), 0) AS nano,
+                   sum(CASE WHEN uc.unpriced IS NULL THEN uc.events ELSE 0 END) AS priced
             {_FROM}{_JOIN_COST}
             JOIN project p ON p.project_id = s.project_id
             {where} GROUP BY 1""", params)
     }
     for r in rows:
-        r["cost"] = _units(costs.get(r["projectId"], 0))
-    return {"projects": rows, "currency": _currency(conn)}
+        money = costs.get(r["projectId"], {"nano": 0, "priced": 0})
+        r["cost"] = _units(money["nano"])
+        r["pricedEvents"] = money["priced"]
+    return {"projects": rows, "currency": CURRENCY}
 
 
 def groups(conn: sqlite3.Connection, f: Filters = Filters()) -> dict:
@@ -808,56 +796,97 @@ def cost(conn: sqlite3.Connection, f: Filters = Filters()) -> dict:
     other; it is wrong in an invoice, and the caveats travel with it so a
     renderer cannot show the total without them.
 
-    Four caveats, all machine-readable:
-
-    * `unpriced` -- tokens no rate covered, by model. Not zero-cost: unknown.
-    * `attributedEvents` -- priced off a model carried forward from an earlier
-      event in the same thread, because Codex records usage without one.
-    * `approximations` -- models the catalog priced as a near relative. On
-      this corpus that is `claude-fable-5-1` priced as `claude-fable-5`, whose
-      cache reads cost four times as much.
-    * `catalog` -- which snapshot, from which commit, fetched when.
+    The caveats are machine-readable: `unpriced` lists tokens ccusage has no
+    price for, or that no pricing run has reached yet; they are unknown rather
+    than free. `attributedEvents`
+    counts events whose model was carried forward from earlier in the thread.
     """
     where, params = _where(f)
-    totals = _cost_total(conn, f)
 
     by_model = _rows(conn, f"""
-        SELECT ec.model AS model, coalesce(sum({_COST_NANO}), 0) AS nano,
-               count(*) AS events, coalesce(sum(ec.attributed), 0) AS attributed
-        {_FROM}{_JOIN_COST}{where} GROUP BY 1 ORDER BY nano DESC""", params)
+        SELECT uc.model AS model, coalesce(sum({TOTAL_NANO}), 0) AS nano,
+               sum(uc.events) AS events, sum(uc.attributed) AS attributed
+        {_FROM}{_JOIN_COST}{_where(f, "uc.unpriced IS NULL")[0]}
+        GROUP BY 1 ORDER BY nano DESC""", params)
     for r in by_model:
         r["cost"] = _units(r.pop("nano"))
 
     by_source = _rows(conn, f"""
-        SELECT s.source AS source, coalesce(sum({_COST_NANO}), 0) AS nano
+        SELECT s.source AS source, coalesce(sum({TOTAL_NANO}), 0) AS nano
         {_FROM}{_JOIN_COST}{where} GROUP BY 1 ORDER BY nano DESC""", params)
     for r in by_source:
         r["cost"] = _units(r.pop("nano"))
 
-    # What could not be priced, by model and by reason. A Codex event that
-    # names no model still reports the model carried forward to it, so this
-    # says "gpt-6-astra has no rate" rather than the useless "unknown model".
     unpriced = _rows(conn, f"""
-        SELECT eu.model AS model, eu.reason AS reason,
-               coalesce(sum(eu.tokens), 0) AS tokens, count(*) AS events
-        {_FROM}{_JOIN_UNPRICED}{where}
+        SELECT nullif(uc.model, '') AS model, uc.unpriced AS reason,
+               sum(uc.tokens) AS tokens, sum(uc.events) AS events
+        {_FROM}{_JOIN_COST}{_where(f, "uc.unpriced IS NOT NULL")[0]}
         GROUP BY 1, 2 ORDER BY tokens DESC""", params)
 
+    totals, waiting = _cost_total(conn, f)
+    if waiting["tokens"]:
+        unpriced.append(waiting)
     return {
         **totals,
         "byModel": by_model,
         "bySource": by_source,
         "daily": [{"date": d, "cost": _units(n)}
                   for d, n in sorted(_cost_by_local_day(conn, f).items())],
-        "unpriced": [r for r in unpriced if r["tokens"] > 0],
-        "approximations": [
-            {"model": m, "pricedAs": matched} for m, matched in pricing.approximations(conn)
-        ],
-        "catalog": pricing.catalog_source(),
+        "unpriced": unpriced,
     }
 
 
-# The ten endpoint names of the contract, in the order docs/API.md lists them.
+def hosts(conn: sqlite3.Connection, f: Filters = Filters()) -> dict:
+    """GET /api/hosts -- the same work, split by the machine it ran on.
+
+    A ranking like `projects`: a machine no surviving span reaches is absent.
+    `meta.hosts` is the roster. `days` has a row only for a machine that did
+    something that local day, so a gap in a machine's rows is a day it was
+    idle or not yet synced.
+    """
+    where, params = _where(f)
+    rows = _rows(conn, f"""
+        SELECT s.host_id AS hostId, h.hostname AS hostname,
+               coalesce(sum(sp.ended_at - sp.started_at), 0) AS activeMs,
+               count(DISTINCT s.id) AS sessions, count(DISTINCT sp.thread_id) AS threads,
+               min(sp.started_at) AS firstTs, max(sp.ended_at) AS lastTs
+        {_FROM} JOIN host h ON h.host_id = s.host_id
+        {where} GROUP BY 1, 2 ORDER BY activeMs DESC, h.hostname""", params)
+
+    # Apart from the query above for the reason `projects` gives: a join to
+    # the cost rows would count each span once per row.
+    money: collections.Counter = collections.Counter()
+    priced: collections.Counter = collections.Counter()
+    days: dict[tuple[str, str], list[int]] = collections.defaultdict(lambda: [0, 0])
+    for ts, host, nano, n, reason in conn.execute(
+        f"SELECT uc.ts, s.host_id, {TOTAL_NANO}, uc.tokens, uc.unpriced"
+        f"{_FROM}{_JOIN_COST}{where}", tuple(params)
+    ):
+        money[host] += nano
+        if reason is None:
+            priced[host] += n
+        days[datetime.fromtimestamp(ts / 1000).strftime("%Y-%m-%d"), host][1] += nano
+    # From the events, like `summary`, so usage counts before it is priced.
+    tokens = {r["host"]: r["tokens"] for r in _rows(conn, f"""
+        SELECT s.host_id AS host, coalesce(sum({_EVENT_TOKENS}), 0) AS tokens
+        {_FROM}{_JOIN_EVENT}{where} GROUP BY 1""", params)}
+    for r in rows:
+        host = r["hostId"]
+        r["tokens"] = tokens.get(host, 0)
+        r["unpricedTokens"] = max(0, r["tokens"] - priced[host])
+        r["cost"] = _units(money[host])
+        only = replace(f, hosts=[host])
+        for day, ms in _slice_by(conn, only, _Day)[0].items():
+            days[day, host][0] += ms
+    return {
+        "hosts": rows,
+        "days": [{"date": day, "hostId": host, "activeMs": ms, "cost": _units(nano)}
+                 for (day, host), (ms, nano) in sorted(days.items())],
+        "currency": CURRENCY,
+    }
+
+
+# The eleven endpoint names of the contract, in the order docs/API.md lists them.
 # serve.py routes on this and the tests iterate it, so adding an endpoint to
 # the contract is one edit here plus its function.
 _FILTERED = {
@@ -870,6 +899,7 @@ _FILTERED = {
     "agents": agents,
     "heatmap": heatmap,
     "cost": cost,
+    "hosts": hosts,
 }
 ENDPOINTS: tuple[str, ...] = ("meta", *_FILTERED)
 
@@ -880,6 +910,11 @@ def endpoint(name: str, conn: sqlite3.Connection, f: Filters, cfg: Config) -> di
     `meta` is the odd one out: it ignores filters and needs the config, because
     `idleThresholdS` has to travel with every duration this API exports.
     """
-    if name == "meta":
-        return meta(conn, cfg)
-    return _FILTERED[name](conn, f)
+    answer = partial(meta, conn, cfg) if name == "meta" else partial(_FILTERED[name], conn, f)
+    # One read snapshot, so a pricing run that commits between two queries of
+    # an answer cannot make its total and its breakdown disagree.
+    conn.execute("BEGIN")
+    try:
+        return answer()
+    finally:
+        conn.execute("ROLLBACK")

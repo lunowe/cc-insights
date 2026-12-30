@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from cc_insights import db, live as live_mod, watch
+from cc_insights import ccusage, db, live as live_mod, watch
 from cc_insights.config import Config
 
 CLAUDE = "claude_code"
@@ -215,9 +215,34 @@ def test_a_bad_log_file_is_counted_not_raised(corpus):
 def test_totals_are_the_whole_database(corpus):
     conn, cfg, _ = corpus
     watch.run_cycle(conn, cfg, full=True)
-    spans, active, cost, currency = watch.totals(conn)
+    spans, active, cost = watch.totals(conn)
     assert spans == 1 and active == 60_000
-    assert cost == 0.0 and currency == "USD"   # no prices loaded in this corpus
+    assert cost == pytest.approx(
+        conn.execute("SELECT coalesce(sum(input_nano + output_nano + cache_read_nano"
+                     " + cache_write_nano + cache_write_1h_nano), 0) FROM usage_cost"
+                     ).fetchone()[0] / 1e9)
+
+
+def test_costs_missed_while_ccusage_was_down_are_caught_up(
+    needs_ccusage, corpus, monkeypatch
+):
+    """The missed session never changes again, so only the retry can reach it."""
+    conn, cfg, _ = corpus
+    live = watch.LiveState()
+    down = [True]
+    real = ccusage.price
+
+    def price(*args, **kwargs):
+        if down.pop() if down else False:
+            raise ccusage.CcusageError("down")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(ccusage, "price", price)
+    monkeypatch.setattr(watch, "PRICE_RETRY_S", 0)
+    seen: list[watch.Cycle] = []
+    watch.watch(conn, cfg, interval_s=0, watcher=FakeWatcher([]), max_cycles=4,
+                on_cycle=seen.append, live=live)
+    assert [(c.priced, c.caught_up) for c in seen] == [(False, False), (True, True)]
 
 
 # --- the loop -----------------------------------------------------------
@@ -271,26 +296,30 @@ def test_stopping_is_prompt_not_interval_bound(corpus):
     assert done.wait(5), "the loop slept through its stop event"
 
 
-def test_a_failing_cycle_does_not_stop_the_loop(corpus, monkeypatch):
+@pytest.mark.parametrize("broken", [1, 2])     # the first pass, and a later one
+def test_a_failing_cycle_does_not_stop_the_loop(corpus, monkeypatch, broken):
     """A locked database, a full disk, a bug: log it and keep watching."""
     conn, cfg, _ = corpus
-    calls = {"n": 0}
+    calls = []
     real = watch.run_cycle
+    monkeypatch.setattr(watch, "PRICE_RETRY_S", 0)
 
     def flaky(*a, **kw):
-        calls["n"] += 1
-        if calls["n"] == 2:
+        calls.append(kw)
+        if len(calls) == broken:
             raise sqlite3.OperationalError("database is locked")
         return real(*a, **kw)
 
     monkeypatch.setattr(watch, "run_cycle", flaky)
     seen: list[watch.Cycle] = []
-    fake = FakeWatcher([set(), {"/a"}, {"/b"}])
-    watch.watch(conn, cfg, interval_s=0, watcher=fake, max_cycles=3, on_cycle=seen.append)
+    fake = FakeWatcher([set(), {"/a"} if broken == 2 else set()])
+    watch.watch(conn, cfg, interval_s=0, watcher=fake, max_cycles=broken + 2, on_cycle=seen.append)
 
-    assert calls["n"] == 3
-    assert seen[1].errors and "locked" in seen[1].errors[0]
-    assert seen[2].errors == []      # recovered
+    # What it left half done is redone, though no file changes again.
+    assert len(calls) == broken + 1
+    assert "locked" in seen[broken - 1].errors[0]
+    assert calls[broken]["full"] and seen[broken].caught_up
+    assert seen[broken].errors == []      # recovered
 
 
 def test_a_scan_failure_does_not_stop_the_loop(corpus):

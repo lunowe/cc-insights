@@ -1,4 +1,12 @@
-import { Boxes, FolderGit2, RotateCcw, Sigma, X } from "lucide-react"
+import {
+  Boxes,
+  FolderGit2,
+  Laptop,
+  RotateCcw,
+  Server,
+  Sigma,
+  X,
+} from "lucide-react"
 import { cn } from "cn"
 
 import { DateRangeFilter } from "@/components/filters/date-range-filter"
@@ -12,7 +20,7 @@ import {
   activeFilterCount,
   type Filters,
 } from "@/lib/filters"
-import { SOURCE_LABEL, formatCount, formatHours } from "@/lib/format"
+import { SOURCE_LABEL, formatCount, formatHours, hostLabel } from "@/lib/format"
 import type { Meta, ProjectRow, Role, Source, Summary } from "@/lib/types"
 
 const ROLE_OPTIONS: { value: Role; label: string; hint: string }[] = [
@@ -74,6 +82,11 @@ export function FilterBar({
   const sourceValue: string[] =
     filters.sources.length === 0 ? [...ALL_SOURCES] : filters.sources
 
+  // Same rule as the sources. The control only exists once there is a choice.
+  const hosts = meta?.hosts ?? []
+  const hostValue =
+    filters.hosts.length === 0 ? hosts.map((h) => h.hostId) : filters.hosts
+
   return (
     <div className="border-b">
       <div className="mx-auto max-w-[110rem] px-4 py-2.5 sm:px-6 lg:px-8">
@@ -123,6 +136,49 @@ export function FilterBar({
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
+
+          {hosts.length > 1 ? (
+            <ToggleGroup
+              type="multiple"
+              variant="outline"
+              size="sm"
+              value={hostValue}
+              onValueChange={(next: string[]) =>
+                setFilters((f) => ({
+                  ...f,
+                  hosts:
+                    next.length === 0 || next.length === hosts.length
+                      ? []
+                      : next,
+                }))
+              }
+              aria-label="Environment"
+              className="h-9 max-w-full overflow-x-auto"
+            >
+              {hosts.map((h) => (
+                <ToggleGroupItem
+                  key={h.hostId}
+                  value={h.hostId}
+                  title={
+                    h.isLocal
+                      ? `${h.hostname} — this machine`
+                      : `${h.hostname} — synced from another machine`
+                  }
+                  aria-label={h.hostname}
+                  className="h-9 min-w-0 gap-1.5 px-3 text-[0.8125rem] font-normal"
+                >
+                  {h.isLocal ? (
+                    <Laptop className="size-3.5" aria-hidden />
+                  ) : (
+                    <Server className="size-3.5" aria-hidden />
+                  )}
+                  <span className="max-w-36 truncate">
+                    {hostLabel(h.hostname)}
+                  </span>
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          ) : null}
 
           <ToggleGroup
             type="single"

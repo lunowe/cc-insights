@@ -22,6 +22,8 @@ export type Filters = {
   groups: string[]
   /** empty = all */
   sources: Source[]
+  /** host ids — which machine the work ran on; empty = all */
+  hosts: string[]
   /** inclusive lower bound on span start, epoch ms */
   from: number | null
   /** exclusive upper bound on span start, epoch ms */
@@ -33,6 +35,7 @@ export const EMPTY_FILTERS: Filters = {
   projects: [],
   groups: [],
   sources: [],
+  hosts: [],
   from: null,
   to: null,
   role: "all",
@@ -47,6 +50,7 @@ export function isUnfiltered(f: Filters): boolean {
     f.projects.length === 0 &&
     f.groups.length === 0 &&
     f.sources.length === 0 &&
+    f.hosts.length === 0 &&
     f.from === null &&
     f.to === null &&
     f.role === "all"
@@ -58,6 +62,7 @@ export function activeFilterCount(f: Filters): number {
     (f.projects.length > 0 ? 1 : 0) +
     (f.groups.length > 0 ? 1 : 0) +
     (f.sources.length > 0 ? 1 : 0) +
+    (f.hosts.length > 0 ? 1 : 0) +
     (f.from !== null || f.to !== null ? 1 : 0) +
     (f.role !== "all" ? 1 : 0)
   )
@@ -86,6 +91,7 @@ export function fromSearchParams(search: string | URLSearchParams): Filters {
     projects: p.getAll("project").filter(Boolean),
     groups: p.getAll("group").filter(Boolean),
     sources: p.getAll("source").filter(isSource),
+    hosts: p.getAll("host").filter(Boolean),
     from: readInt(p.get("from")),
     to: readInt(p.get("to")),
     role: role !== null && isRole(role) ? role : "all",
@@ -102,6 +108,7 @@ export function toSearchParams(f: Filters): URLSearchParams {
   for (const id of uniqueSorted(f.projects)) p.append("project", id)
   for (const id of uniqueSorted(f.groups)) p.append("group", id)
   for (const s of ALL_SOURCES) if (f.sources.includes(s)) p.append("source", s)
+  for (const id of uniqueSorted(f.hosts)) p.append("host", id)
   if (f.from !== null) p.set("from", String(f.from))
   if (f.to !== null) p.set("to", String(f.to))
   if (f.role !== "all") p.set("role", f.role)

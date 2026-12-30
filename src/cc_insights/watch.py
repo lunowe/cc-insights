@@ -46,7 +46,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol, Sequence
 
-from cc_insights import cost as cost_mod, db, derive, ingest, pricing
+from cc_insights import ccusage, cost as cost_mod, db, derive, ingest
 from cc_insights.config import Config
 from cc_insights.live import HEARTBEAT_S, LiveState
 
@@ -55,6 +55,9 @@ log = logging.getLogger(__name__)
 #: Seconds between scans. Two is comfortably under the pace at which a human
 #: notices staleness, and 50 ms of stat per scan is affordable at that rate.
 DEFAULT_INTERVAL_S = 2.0
+
+#: How long to leave a failed pricing pass before trying again on an idle machine.
+PRICE_RETRY_S = 60.0
 
 #: (size, mtime_ns). Both, because a file can be rewritten to the same length
 #: and an editor can preserve mtime; together they miss almost nothing, and
@@ -152,9 +155,12 @@ class Cycle:
     spans: int = 0
     active_ms: int = 0
     cost_total: float = 0.0
-    currency: str = "USD"
     duration_s: float = 0.0
     errors: list[str] = field(default_factory=list)
+    #: False when ccusage failed, so some costs are older than the events.
+    priced: bool = True
+    #: True when this cycle caught up on costs an earlier one could not price.
+    caught_up: bool = False
 
     @property
     def did_work(self) -> bool:
@@ -169,7 +175,7 @@ class Cycle:
             "spans": self.spans,
             "activeMs": self.active_ms,
             "cost": round(self.cost_total, 6),
-            "currency": self.currency,
+            "currency": cost_mod.CURRENCY,
             "durationS": round(self.duration_s, 3),
             "errors": self.errors,
         }
@@ -182,12 +188,14 @@ def run_cycle(
     changed_files: int = 0,
     sources: Sequence[str] | None = None,
     full: bool = False,
+    reprice: bool = False,
 ) -> Cycle:
     """Ingest, derive and price once. Never raises for a bad log file.
 
     `full=True` re-derives and re-prices the whole database, which is what a
     first pass after a schema or price change needs. Otherwise both are scoped
-    to the sessions this ingest actually wrote to.
+    to the sessions this ingest actually wrote to. `reprice=True` prices
+    everything whatever changed, to catch up after a cycle that could not.
     """
     started = time.perf_counter()
     cycle = Cycle(at=db.now_ms(), changed_files=changed_files)
@@ -200,15 +208,21 @@ def run_cycle(
     scope = None if full else sorted(stats.session_ids)
     if full or scope:
         derive.derive(conn, idle_threshold_s=config.idle_threshold_s, session_ids=scope)
-        cost_mod.derive_costs(conn, session_ids=scope)
-    cycle.spans, cycle.active_ms, cycle.cost_total, cycle.currency = totals(conn)
+    if full or scope or reprice:
+        try:
+            cost_mod.derive_costs(conn, config.config_dir, session_ids=None if reprice else scope)
+            cycle.caught_up = reprice
+        except ccusage.CcusageError as exc:
+            cycle.priced = False
+            cycle.errors.append(f"costs not updated: {exc}")
+    cycle.spans, cycle.active_ms, cycle.cost_total = totals(conn)
 
     cycle.duration_s = time.perf_counter() - started
     return cycle
 
 
-def totals(conn: sqlite3.Connection) -> tuple[int, int, float, str]:
-    """(spans, active ms, cost, currency) for the whole database.
+def totals(conn: sqlite3.Connection) -> tuple[int, int, float]:
+    """(spans, active ms, cost) for the whole database.
 
     Read after every cycle rather than accumulated, and read from the rolled-up
     `session.active_ms` rather than by re-summing spans: 319 rows instead of
@@ -217,12 +231,7 @@ def totals(conn: sqlite3.Connection) -> tuple[int, int, float, str]:
     """
     spans = conn.execute("SELECT count(*) FROM span").fetchone()[0] or 0
     active = conn.execute("SELECT coalesce(sum(active_ms), 0) FROM session").fetchone()[0] or 0
-    nano = conn.execute(
-        "SELECT coalesce(sum(input_nano + output_nano + cache_read_nano"
-        " + cache_write_nano), 0) FROM event_cost"
-    ).fetchone()[0] or 0
-    currency = pricing.currency_in_use(conn)
-    return spans, active, nano / cost_mod.NANO, currency
+    return spans, active, cost_mod.total(conn)
 
 
 def watch(
@@ -252,10 +261,31 @@ def watch(
     worked = 0
     cycles = 0
 
+    # `behind`: some costs are older than the events. `full`: the next pass has
+    # to redo everything, because it is the first or the one before it broke.
+    behind, full, tried = False, True, 0.0
+
+    def attempt(changed: set[str]) -> None:
+        nonlocal behind, full, tried, worked
+        try:
+            cycle = run_cycle(conn, config, changed_files=len(changed), sources=sources,
+                              full=full, reprice=behind)
+            behind, full = not cycle.priced, False
+        except Exception as exc:
+            # A database locked by another writer, a disk full, a bug: report
+            # it and keep watching. Exiting here is how a watcher is quietly
+            # not running when someone needs it.
+            log.warning("watch cycle failed: %r", exc)
+            cycle = Cycle(at=db.now_ms(), changed_files=len(changed), errors=[repr(exc)])
+            # Its events may be stored without spans or costs, and the files
+            # they came from may never change again.
+            behind = full = True
+        tried = time.monotonic()
+        _report(cycle, live, on_cycle)
+        worked += bool(cycle.did_work)
+
     _scan(watcher)  # prime: everything looks new the first time
-    cycle = run_cycle(conn, config, sources=sources, full=True)
-    _report(cycle, live, on_cycle)
-    worked += bool(cycle.did_work)
+    attempt(set())
     cycles += 1
 
     while max_cycles is None or cycles < max_cycles:
@@ -269,19 +299,11 @@ def watch(
 
         changed = _scan(watcher)
         cycles += 1
-        if not changed:
+        retry = behind and time.monotonic() - tried >= PRICE_RETRY_S
+        if not changed and not retry:
             continue
 
-        try:
-            cycle = run_cycle(conn, config, changed_files=len(changed), sources=sources)
-        except Exception as exc:
-            # A database locked by another writer, a disk full, a bug: report
-            # it and keep watching. Exiting here is how a watcher is quietly
-            # not running when someone needs it.
-            log.warning("watch cycle failed: %r", exc)
-            cycle = Cycle(at=db.now_ms(), changed_files=len(changed), errors=[repr(exc)])
-        _report(cycle, live, on_cycle)
-        worked += bool(cycle.did_work)
+        attempt(changed)
 
     return worked
 
@@ -308,7 +330,7 @@ def _report(
     # Only a cycle that changed the data is published: a listening dashboard
     # refetches on every tick, and ticking when nothing moved would make it
     # refetch forever.
-    if live is not None and (cycle.did_work or cycle.errors):
+    if live is not None and (cycle.did_work or cycle.caught_up or cycle.errors):
         live.publish(cycle.as_dict())
 
 

@@ -217,20 +217,15 @@ export function OriginTiles({ summary }: { summary: Summary }) {
   )
 }
 
-/** `anthropic/claude-fable-5` → `claude-fable-5`; the provider is noise in a tile. */
-const shortModel = (id: string) => id.slice(id.lastIndexOf("/") + 1)
-
 /**
- * The list-price equivalent and the three things that qualify it.
+ * The list-price equivalent and what qualifies it.
  *
  * The total is what this traffic would have cost at published API rates and
  * never what was paid — a subscription charges a flat fee however many tokens
  * run through it. That sentence sits in the panel header rather than a
- * tooltip so it is in every screenshot the number is in. The three tiles
- * beside it are the caveats `docs/API.md` makes machine-readable: tokens no
- * rate covered, money resting on a relative's rates, and events whose model
- * was inferred. Each is a number, because "some of this is uncertain" is not
- * something a reader can act on and "$6,414 of it is" is.
+ * tooltip so it is in every screenshot the number is in. The two tiles beside
+ * it are the caveats `docs/API.md` makes machine-readable: tokens with no
+ * known price, and events whose model was inferred.
  */
 export function CostTiles({
   cost,
@@ -244,10 +239,6 @@ export function CostTiles({
   const unit = currencyUnit(currency)
   const money = (n: number) => formatCost(n, currency)
 
-  const approximated = new Set(cost.approximations.map((a) => a.model))
-  const approxCost = cost.byModel
-    .filter((m) => approximated.has(m.model))
-    .reduce((n, m) => n + m.cost, 0)
   const unpriced = [...cost.unpriced].sort((a, b) => b.tokens - a.tokens)
   const unpricedModels = unpriced.filter((u) => u.model !== null).length
   const topUnpriced = unpriced[0]
@@ -257,7 +248,7 @@ export function CostTiles({
       <Panel
         title="Cost at list price"
         note="Sample data can only be priced whole — clear the filters to see the all-time figure."
-        cols="grid-cols-2 lg:grid-cols-6"
+        cols="grid-cols-2 lg:grid-cols-4"
       >
         <Tile
           size="lg"
@@ -267,7 +258,6 @@ export function CostTiles({
           sub="Cost is a per-event fact the bundled sample cannot narrow by span. It is not zero; it is not shown."
         />
         <Tile label="Unpriced tokens" value="—" sub="Unavailable under a filter in sample mode." />
-        <Tile label="Priced as a relative" value="—" sub="Unavailable under a filter in sample mode." />
         <Tile label="Attributed events" value="—" sub="Unavailable under a filter in sample mode." />
       </Panel>
     )
@@ -277,13 +267,18 @@ export function CostTiles({
     <Panel
       title="Cost at list price"
       note="What this traffic would have cost at published API rates. Not a bill: a subscription charges a flat fee however many tokens run through it."
-      cols="grid-cols-2 lg:grid-cols-6"
+      cols="grid-cols-2 lg:grid-cols-4"
     >
       <Tile
         size="lg"
         className="col-span-2"
         label="List-price equivalent"
-        value={money(cost.total)}
+        value={
+          // Nothing priced is not the same as nothing spent.
+          cost.pricedEvents === 0 && cost.unpricedTokens > 0
+            ? "—"
+            : money(cost.total)
+        }
         unit={unit ?? undefined}
         sub={
           <>
@@ -320,17 +315,21 @@ export function CostTiles({
         unit="tokens"
         sub={
           cost.unpricedTokens === 0 ? (
-            "Every token in view had a rate."
+            "Every token in view has a known price."
           ) : (
             <>
-              No rate covered them — unknown, not free.
+              No known price — unknown, not free.
               {topUnpriced !== undefined ? (
                 <>
                   {" "}
                   {unpricedModels > 1
                     ? `${unpricedModels} models, mostly `
                     : "Mostly "}
-                  {topUnpriced.model ?? "events naming no model"} (
+                  {topUnpriced.model ??
+                    (topUnpriced.reason === "not_yet"
+                      ? "usage waiting for the next pricing run"
+                      : "events naming no model")}{" "}
+                  (
                   <span className="num">{formatCompact(topUnpriced.tokens)}</span>
                   ).
                 </>
@@ -341,45 +340,19 @@ export function CostTiles({
         hint={
           unpriced.length === 0 ? undefined : (
             <>
-              Not in the total, and not zero-cost — there is simply no rate on
-              file.{" "}
+              Not in the total, and not zero-cost — ccusage knows no price for
+              them, or has not reached them yet.{" "}
               {unpriced.map((u, i) => (
                 <span key={`${u.model ?? ""}-${u.reason}`}>
                   {i > 0 ? " · " : ""}
-                  {u.model ?? "no model named"}{" "}
+                  {u.model ??
+                    (u.reason === "not_yet" ? "not priced yet" : "no model named")}{" "}
                   <span className="num">{formatCompact(u.tokens)}</span>
                 </span>
               ))}
             </>
           )
         }
-      />
-      <Tile
-        label="Priced as a relative"
-        value={cost.approximations.length === 0 ? "0" : money(approxCost)}
-        unit={
-          cost.approximations.length === 0
-            ? "models"
-            : `${formatPercent(approxCost, cost.total)} of total`
-        }
-        sub={
-          cost.approximations.length === 0 ? (
-            "Every priced model in view has a rate of its own."
-          ) : (
-            <>
-              {cost.approximations.map((a, i) => (
-                <span key={a.model}>
-                  {i > 0 ? ", " : ""}
-                  <span className="text-foreground">{a.model}</span> at{" "}
-                  {shortModel(a.pricedAs)} rates
-                </span>
-              ))}
-              . The catalog has none of their own, so this much of the total
-              could sit well off the true figure.
-            </>
-          )
-        }
-        hint="A model with no published rate is priced at its nearest relative's. Defensible as a default, and a real source of error: relatives can differ several-fold on cache-read pricing, which is most of the bill."
       />
       <Tile
         label="Attributed events"

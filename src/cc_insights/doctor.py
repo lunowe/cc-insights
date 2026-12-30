@@ -24,7 +24,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from cc_insights import account, assets, config as config_mod, db, remote, scheduler
+from cc_insights import account, assets, ccusage, config as config_mod, db, remote, scheduler
 
 OK = "ok"
 WARN = "warn"
@@ -232,6 +232,24 @@ def _contents(conn: sqlite3.Connection | None) -> list[Check]:
     return [Check("data", OK, detail)]
 
 
+def _prices(cfg: config_mod.Config, conn: sqlite3.Connection | None) -> list[Check]:
+    """Whether costs exist, and whether any model is too new for them."""
+    if conn is None or not conn.execute(
+            "SELECT 1 FROM event WHERE output_tokens > 0 LIMIT 1").fetchone():
+        return []
+    engine = f"ccusage {ccusage.engine(cfg.config_dir)['version']}"
+    if not conn.execute("SELECT 1 FROM usage_cost LIMIT 1").fetchone():
+        return [Check("prices", WARN, f"nothing priced yet ({engine})", "cci cost")]
+    # Free tiers never get a price, so only the others say "out of date".
+    unknown = [m for (m,) in conn.execute(
+        "SELECT DISTINCT model FROM usage_cost WHERE unpriced = 'no_rate' ORDER BY model")
+        if not m.endswith("free")]
+    if unknown:
+        return [Check("prices", WARN, f"{engine} has no price for {', '.join(unknown)}",
+                      "cci price update")]
+    return [Check("prices", OK, engine)]
+
+
 def _dashboard() -> list[Check]:
     """A missing dashboard means something different in each situation.
 
@@ -407,7 +425,7 @@ def run(cfg: config_mod.Config) -> list[Check]:
         schema = _schema(cfg, conn, unreadable)
         usable = conn if all(c.level == OK for c in schema) else None
         checks += schema + _capture(cfg, usable) + _contents(usable)
-        checks += _dashboard() + _sync(cfg)
+        checks += _prices(cfg, usable) + _dashboard() + _sync(cfg)
         # Account last: it is the only check that touches the network, so a
         # slow or unreachable server delays the answer to "is it capturing?"
         # by as little as possible -- and that question is the urgent one.

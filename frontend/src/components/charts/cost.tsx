@@ -45,13 +45,10 @@ const COMPONENTS: { key: ComponentKey; label: string; color: string }[] = [
 ]
 
 const UNPRICED_REASON: Record<UnpricedReason, string> = {
-  no_rate: "no rate on file",
+  no_rate: "no known price",
   no_model: "no model named in the thread",
-  no_component: "no rate for this token component",
+  not_yet: "not priced yet",
 }
-
-/** `anthropic/claude-fable-5` → `claude-fable-5`. */
-const shortModel = (id: string) => id.slice(id.lastIndexOf("/") + 1)
 
 /** One 100 % bar: each component's share of that bar's whole. */
 type ShareRow = {
@@ -72,7 +69,6 @@ type ModelRow = {
   cost: number
   events: number
   attributed: number
-  pricedAs: string | null
   color: string
   tip: string
   isTail: boolean
@@ -123,9 +119,8 @@ function SegmentLabel(props: LabelProps) {
  * the cheapest tokens of the four and still most of the bill, purely on
  * volume, while output is a rounding error in tokens and a seventh of the
  * money. Two aligned bars show that without a second axis. Then by model, the
- * natural next question, with the models priced at a relative's rates marked
- * and the unpriced tokens named in the footer — they are in none of the bars
- * and are unknown, not free.
+ * natural next question, with the unpriced tokens named in the footer — they
+ * are in none of the bars and are unknown, not free.
  */
 export function CostChart({
   cost,
@@ -179,32 +174,22 @@ export function CostChart({
     ]
   }, [tokensBy, tokenTotal, cost.byComponent, cost.total])
 
-  const pricedAs = useMemo(
-    () => new Map(cost.approximations.map((a) => [a.model, a.pricedAs])),
-    [cost.approximations],
-  )
-
   const models = useMemo<ModelRow[]>(() => {
     const sorted = [...cost.byModel].sort((a, b) => b.cost - a.cost)
     const head = sorted.slice(0, TOP_N)
     const tail = sorted.slice(TOP_N)
-    const out: ModelRow[] = head.map((m) => {
-      const approx = pricedAs.get(m.model) ?? null
-      return {
-        id: m.model,
-        model: m.model,
-        // The ≈ is the mark for "a relative's rates"; the footer spells it out.
-        label: approx === null ? m.model : `≈ ${m.model}`,
-        cost: m.cost,
-        events: m.events,
-        attributed: m.attributed,
-        pricedAs: approx,
-        color: INK,
-        tip: `${formatCostCompact(m.cost, currency)} · ${formatPercent(m.cost, cost.total)}`,
-        isTail: false,
-        tailCount: 0,
-      }
-    })
+    const out: ModelRow[] = head.map((m) => ({
+      id: m.model,
+      model: m.model,
+      label: m.model,
+      cost: m.cost,
+      events: m.events,
+      attributed: m.attributed,
+      color: INK,
+      tip: `${formatCostCompact(m.cost, currency)} · ${formatPercent(m.cost, cost.total)}`,
+      isTail: false,
+      tailCount: 0,
+    }))
     if (tail.length > 0) {
       const sum = tail.reduce((n, m) => n + m.cost, 0)
       out.push({
@@ -214,7 +199,6 @@ export function CostChart({
         cost: sum,
         events: tail.reduce((n, m) => n + m.events, 0),
         attributed: tail.reduce((n, m) => n + m.attributed, 0),
-        pricedAs: null,
         color: OTHER_COLOR,
         tip: `${formatCostCompact(sum, currency)} · ${formatPercent(sum, cost.total)}`,
         isTail: true,
@@ -222,7 +206,7 @@ export function CostChart({
       })
     }
     return out
-  }, [cost.byModel, cost.total, currency, pricedAs])
+  }, [cost.byModel, cost.total, currency])
 
   const unpriced = useMemo(
     () => [...cost.unpriced].sort((a, b) => b.tokens - a.tokens),
@@ -245,7 +229,7 @@ export function CostChart({
         ...COMPONENTS.map((c) => ({
           kind: "Component",
           name: c.label,
-          cost: money(cost.byComponent[c.key]),
+          cost: cost.pricedEvents > 0 ? money(cost.byComponent[c.key]) : "—",
           share: formatPercent(cost.byComponent[c.key], cost.total),
           tokens: formatCompact(tokensBy[c.key]),
           events: "—",
@@ -254,11 +238,6 @@ export function CostChart({
         ...[...cost.byModel]
           .sort((a, b) => b.cost - a.cost)
           .map((m) => {
-            const approx = pricedAs.get(m.model)
-            const notes: string[] = []
-            if (approx !== undefined) notes.push(`priced as ${shortModel(approx)}`)
-            if (m.attributed > 0)
-              notes.push(`${formatCount(m.attributed)} attributed`)
             return {
               kind: "Model",
               name: m.model,
@@ -266,12 +245,15 @@ export function CostChart({
               share: formatPercent(m.cost, cost.total),
               tokens: "—",
               events: formatCount(m.events),
-              note: notes.join(" · "),
+              note:
+                m.attributed > 0 ? `${formatCount(m.attributed)} attributed` : "",
             }
           }),
         ...unpriced.map((u) => ({
           kind: "Unpriced",
-          name: u.model ?? "(no model named)",
+          name:
+            u.model ??
+            (u.reason === "not_yet" ? "(not priced yet)" : "(no model named)"),
           cost: "—",
           share: "—",
           tokens: formatCompact(u.tokens),
@@ -279,11 +261,11 @@ export function CostChart({
           note: UNPRICED_REASON[u.reason],
         })),
       ],
-      note: "List price at published API rates — not a bill. Unpriced rows had no rate, so their tokens are unknown, not free, and are in no total here.",
+      note: "List price at published API rates — not a bill. Unpriced rows have no known price, so their tokens are unknown, not free, and are in no total here.",
     }),
     // `money` closes over `currency`, which is the only thing it depends on.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cost, tokens, tokenTotal, pricedAs, unpriced, currency],
+    [cost, tokens, tokenTotal, unpriced, currency],
   )
 
   const narrow = width > 0 && width < 480
@@ -316,9 +298,16 @@ export function CostChart({
       title="Where the list price goes"
       description={
         <>
-          What the traffic in view would have cost at published API rates —{" "}
-          <span className="num">{money(cost.total)}</span> — split by token
-          component and by model. Not a bill: a subscription charges a flat
+          What the traffic in view would have cost at published API rates
+          {cost.pricedEvents > 0 ? (
+            <>
+              {" "}
+              — <span className="num">{money(cost.total)}</span> —
+            </>
+          ) : (
+            ","
+          )}{" "}
+          split by token component and by model. Not a bill: a subscription charges a flat
           fee regardless.
           {cost.pricedEvents > 0 ? (
             <>
@@ -353,7 +342,7 @@ export function CostChart({
               {unpricedModels > 0
                 ? ` across ${unpricedModels} model${unpricedModels === 1 ? "" : "s"}`
                 : ""}{" "}
-              had no rate and sit in none of these bars — unknown, not free
+              have no known price and sit in none of these bars — unknown, not free
               {unpriced.length > 0 ? (
                 <>
                   {" "}
@@ -361,26 +350,16 @@ export function CostChart({
                   {unpriced.slice(0, 2).map((u, i) => (
                     <span key={`${u.model ?? ""}-${u.reason}`}>
                       {i > 0 ? ", " : ""}
-                      {u.model ?? "no model named"}{" "}
+                      {u.model ??
+                        (u.reason === "not_yet"
+                          ? "not priced yet"
+                          : "no model named")}{" "}
                       <span className="num">{formatCompact(u.tokens)}</span>
                     </span>
                   ))}
                   {unpriced.length > 2 ? ", …" : ""})
                 </>
               ) : null}
-              .{" "}
-            </span>
-          ) : null}
-          {cost.approximations.length > 0 ? (
-            <span>
-              ≈ marks a model priced at a relative&rsquo;s rates because the
-              catalog has none of its own:{" "}
-              {cost.approximations.map((a, i) => (
-                <span key={a.model}>
-                  {i > 0 ? ", " : ""}
-                  {a.model} as {shortModel(a.pricedAs)}
-                </span>
-              ))}
               .{" "}
             </span>
           ) : null}
@@ -548,12 +527,6 @@ export function CostChart({
                             label="Model carried forward"
                             value={`${formatCount(row.attributed)} · ${formatPercent(row.attributed, row.events)}`}
                           />
-                        ) : null}
-                        {row.pricedAs !== null ? (
-                          <p className="mt-0.5 text-muted-foreground">
-                            Priced as {row.pricedAs}: a relative&rsquo;s
-                            rates, not its own.
-                          </p>
                         ) : null}
                       </div>
                     )

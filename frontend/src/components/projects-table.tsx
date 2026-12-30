@@ -104,6 +104,8 @@ type Bucket = {
   activeMs: number
   /** Sum of the members' list-price equivalents. `/api/groups` carries none. */
   cost: number
+  /** 0 when no event here has a price, so `cost` is unknown, not free. */
+  pricedEvents: number
   paths: number
   sessions: number
   threads: number
@@ -111,6 +113,8 @@ type Bucket = {
   /** Counted over the member rows in view, from `pathExists` and nothing else. */
   existence: Existence
 }
+
+type Priced = { cost: number; pricedEvents: number }
 
 /** The tri-state tallied across a bucket's members. Never collapse gone+unknown. */
 type Existence = { live: number; gone: number; unknown: number; goneMs: number }
@@ -150,6 +154,7 @@ function buildBuckets(groups: Groups, projects: ProjectRow[]): Bucket[] {
       members: rows,
       activeMs: g.activeMs,
       cost: sum(rows, (r) => r.cost),
+      pricedEvents: sum(rows, (r) => r.pricedEvents),
       paths: g.projects,
       sessions: g.sessions,
       threads: g.threads,
@@ -170,6 +175,7 @@ function buildBuckets(groups: Groups, projects: ProjectRow[]): Bucket[] {
       members: rows,
       activeMs: sum(rows, (r) => r.activeMs),
       cost: sum(rows, (r) => r.cost),
+      pricedEvents: sum(rows, (r) => r.pricedEvents),
       paths: rows.length,
       sessions: sum(rows, (r) => r.sessions),
       threads: sum(rows, (r) => r.threads),
@@ -192,6 +198,7 @@ function buildBuckets(groups: Groups, projects: ProjectRow[]): Bucket[] {
       activeMs: groups.ungrouped.activeMs,
       // Members only: a span with no project at all has no row to carry cost.
       cost: sum(loose, (r) => r.cost),
+      pricedEvents: sum(loose, (r) => r.pricedEvents),
       paths: groups.ungrouped.projects,
       sessions: sum(loose, (r) => r.sessions),
       threads: sum(loose, (r) => r.threads),
@@ -294,7 +301,8 @@ export function ProjectsTable({
   }
 
   // One formatter for every cell, so a filtered sample view dashes them all.
-  const money = (n: number) => (costUnavailable ? "—" : formatCost(n, currency))
+  const money = (r: Priced) =>
+    costUnavailable || r.pricedEvents === 0 ? "—" : formatCost(r.cost, currency)
 
   const groupCount = sorted.filter((b) => b.kind === "group").length
   const groupMs = sorted
@@ -470,7 +478,7 @@ function BucketRows({
   open: boolean
   onToggle: () => void
   newestTs: number | null
-  money: (n: number) => string
+  money: (r: Priced) => string
 }) {
   const ungrouped = b.kind === "ungrouped"
   const pinned = b.group?.pinnedProjects ?? 0
@@ -570,7 +578,7 @@ function BucketRows({
           <span className="font-normal text-muted-foreground"> h</span>
         </TableCell>
         <TableCell className="num hidden py-2.5 text-right whitespace-nowrap text-muted-foreground sm:table-cell">
-          {money(b.cost)}
+          {money(b)}
         </TableCell>
         <TableCell className="num hidden py-2.5 text-right text-muted-foreground sm:table-cell">
           {formatCount(b.paths)}
@@ -607,7 +615,7 @@ function MemberRow({
 }: {
   project: ProjectRow
   newestTs: number | null
-  money: (n: number) => string
+  money: (r: Priced) => string
 }) {
   const worktree = isWorktreePath(p.rootPath)
   const stale = daysStale(p.lastTs, newestTs)
@@ -638,7 +646,7 @@ function MemberRow({
         <span className="text-muted-foreground/70"> h</span>
       </TableCell>
       <TableCell className="num hidden py-1.5 text-right whitespace-nowrap sm:table-cell">
-        {money(p.cost)}
+        {money(p)}
       </TableCell>
       <TableCell className="hidden py-1.5 sm:table-cell" />
       <TableCell className="num hidden py-1.5 text-right md:table-cell">

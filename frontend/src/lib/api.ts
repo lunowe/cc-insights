@@ -34,6 +34,7 @@ import {
   deriveDaily,
   deriveGroups,
   deriveHeatmap,
+  deriveHosts,
   deriveProjects,
   deriveSummary,
   filterSpans,
@@ -47,6 +48,7 @@ import type {
   Daily,
   Groups,
   Heatmap,
+  Hosts,
   Meta,
   ProjectRow,
   Projects,
@@ -186,6 +188,7 @@ const fixture = {
     import("../fixtures/heatmap.json").then((m) => m.default as unknown as Heatmap),
   groups: () =>
     import("../fixtures/groups.json").then((m) => m.default as unknown as Groups),
+  hosts: () => import("../fixtures/hosts.json").then((m) => m.default as unknown as Hosts),
   cost: () => import("../fixtures/cost.json").then((m) => m.default as unknown as Cost),
 }
 
@@ -203,7 +206,7 @@ function projectIndex(): Promise<ProjectIndex> {
   return indexPromise
 }
 
-/* ── the nine endpoints ─────────────────────────────────────────────────── */
+/* ── the endpoints ─────────────────────────────────────────────────── */
 
 /** GET /api/meta. Never filtered — it is what populates the filter controls. */
 export async function getMeta(signal?: AbortSignal): Promise<Meta> {
@@ -335,6 +338,22 @@ export async function getCost(f: Filters, signal?: AbortSignal): Promise<Cost> {
   return request<Cost>(base, "/api/cost", f, signal)
 }
 
+/** GET /api/hosts — the filtered work, split by machine. */
+export async function getHosts(f: Filters, signal?: AbortSignal): Promise<Hosts> {
+  const base = await resolveBackend()
+  if (base === null) {
+    const capture = await fixture.hosts()
+    if (isUnfiltered(f)) return capture
+    const [{ spans }, index, meta] = await Promise.all([
+      fixture.timeline(),
+      projectIndex(),
+      fixture.meta(),
+    ])
+    return deriveHosts(filterSpans(spans, f, index), meta, capture.currency)
+  }
+  return request<Hosts>(base, "/api/hosts", f, signal)
+}
+
 /**
  * The URL of the watch-mode event stream, or null when this page has no
  * backend to listen to.
@@ -363,10 +382,12 @@ export type DashboardData = {
   daily: Daily
   agents: Agents
   heatmap: Heatmap
+  /** The work in view, split by the machine it ran on. */
+  hosts: Hosts
   /**
    * The list-price equivalent, broken down and qualified. NOT a bill: every
-   * surface that shows `cost.total` says so and shows `unpricedTokens`,
-   * `approximations` and `attributedEvents` beside it.
+   * surface that shows `cost.total` says so and shows `unpricedTokens` and
+   * `attributedEvents` beside it.
    */
   cost: Cost
   mode: DataMode
@@ -375,7 +396,7 @@ export type DashboardData = {
   /**
    * In fixtures mode, **per-event facts** — `summary.events`, `summary.tokens`,
    * and every `cost` (`cost`, `summary.cost`, `projects[].cost`,
-   * `daily.days[].cost`) — cannot be recomputed from the span capture, so
+   * `daily.days[].cost`, `hosts`) — cannot be recomputed from the span capture, so
    * under a filter they stay at their unfiltered values. When this is true,
    * render them as unavailable, never as filtered numbers: a cost that
    * silently ignores the filter is the one figure this page must not show.
@@ -402,6 +423,7 @@ export async function fetchDashboard(
       agents,
       heatmap,
       cost,
+      hosts,
     ] = await Promise.all([
       getMeta(signal),
       getSummary(f, signal),
@@ -414,6 +436,7 @@ export async function fetchDashboard(
       getAgents(f, signal),
       getHeatmap(f, signal),
       getCost(f, signal),
+      getHosts(f, signal),
     ])
     return {
       meta,
@@ -427,6 +450,7 @@ export async function fetchDashboard(
       agents,
       heatmap,
       cost,
+      hosts,
       mode: "live",
       filtered,
       eventFactsUnfiltered: false,
@@ -456,10 +480,11 @@ export async function fetchDashboard(
   const roster = baseProjects.projects
 
   if (!filtered) {
-    const [concurrency, agents, heatmap] = await Promise.all([
+    const [concurrency, agents, heatmap, hosts] = await Promise.all([
       fixture.concurrency(),
       fixture.agents(),
       fixture.heatmap(),
+      fixture.hosts(),
     ])
     return {
       meta,
@@ -473,6 +498,7 @@ export async function fetchDashboard(
       agents,
       heatmap,
       cost,
+      hosts,
       mode: "fixtures",
       filtered: false,
       eventFactsUnfiltered: false,
@@ -491,6 +517,7 @@ export async function fetchDashboard(
     daily: deriveDaily(spans, f, baseDaily),
     agents: deriveAgents(spans),
     heatmap: deriveHeatmap(spans),
+    hosts: deriveHosts(spans, meta, cost.currency),
     // Unfiltered on purpose — there is nothing to recompute it from. The flag
     // below is what keeps it off the page.
     cost,

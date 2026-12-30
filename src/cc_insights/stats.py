@@ -13,7 +13,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass, field
 
-from cc_insights import pricing
+from cc_insights import cost
 
 
 @dataclass(slots=True)
@@ -34,11 +34,12 @@ class Summary:
     agents: list[tuple[str, int, float]] = field(default_factory=list)
     models: list[tuple[str, int]] = field(default_factory=list)
     tokens: tuple[int, int, int] = (0, 0, 0)
-    #: List-price equivalent of every priced event, in nano-currency-units,
-    #: with the tokens no rate covered. Never a bill -- see cost.py.
-    cost_nano: int = 0
-    cost_currency: str = "USD"
+    #: List-price equivalent of every priced event, in dollars, with the
+    #: tokens that have no price, or none yet. Never a bill -- see cost.py.
+    cost: float = 0.0
     unpriced_tokens: int = 0
+    #: The part of those that no pricing run has reached yet.
+    waiting_tokens: int = 0
 
 
 _H = 3_600_000.0  # ms per hour
@@ -129,17 +130,14 @@ def summarize(conn: sqlite3.Connection) -> Summary:
     ).fetchone()
     s.tokens = (row[0], row[1], row[2])
 
-    s.cost_nano = _scalar(
-        conn,
-        """SELECT coalesce(sum(input_nano + output_nano + cache_read_nano
-                            + cache_write_nano), 0) FROM event_cost""",
-    )
-    # Read from the table that records what went unpriced, not from an
-    # anti-join against what did. An event can be in BOTH tables -- a model
-    # priced for input and output but not for cache writes -- and the
-    # anti-join scored that event's unpriced portion as zero, printing an
-    # authoritative "excludes 0 tokens" over real missing money.
-    s.unpriced_tokens = _scalar(
-        conn, "SELECT coalesce(sum(tokens), 0) FROM event_unpriced")
-    s.cost_currency = pricing.currency_in_use(conn)
+    s.cost = cost.total(conn)
+    used = _scalar(
+        conn, """SELECT coalesce(sum(coalesce(input_tokens, 0) + coalesce(output_tokens, 0)
+                     + coalesce(cache_read_tokens, 0) + coalesce(cache_write_tokens, 0)), 0)
+                 FROM event""")
+    reached, priced = conn.execute(
+        "SELECT coalesce(sum(tokens), 0),"
+        " coalesce(sum(CASE WHEN unpriced IS NULL THEN tokens END), 0) FROM usage_cost").fetchone()
+    s.unpriced_tokens = max(0, used - priced)
+    s.waiting_tokens = max(0, used - reached)
     return s

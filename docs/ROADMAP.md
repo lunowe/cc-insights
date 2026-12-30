@@ -12,25 +12,13 @@ derivation engine, static HTML dashboard, CSV export.
   files, so there is no byte offset to resume from and `byte_end = 0` means
   "re-read me every run". Still to come: Cursor, Gemini CLI, Aider, GitHub
   Copilot CLI. Each is one file.
-- **Real cost tracking.** ✅ `pricing.py` + `cost.py` + migration 003. Rates are
-  keyed (model, effective_from) from a committed snapshot of LiteLLM's price
-  list (models.dev as fallback), matched the way ccusage matches, so history
-  does not move when a vendor reprices. It replaced pydantic/genai-prices,
-  which lacked the newest models and priced `claude-opus-5-5` as
-  `claude-opus-5` by prefix.
+- **Real cost tracking.** ✅ `ccusage.py` + `cost.py` + migration 007. Prices
+  come from the released [ccusage](https://github.com/ccusage/ccusage) binary,
+  fed from the database so history outlives the logs. It replaced a committed
+  LiteLLM snapshot with our own matching rules, which lagged behind new models
+  and flattened long-context tiers.
   Input, output, cache read and cache write are priced separately, which
   turned out to matter more than expected: cache reads are half of the total.
-  What is left, and it is not small:
-  - **Context-window tiers are flattened to the base rate.** Some models charge
-    more above a threshold; the logs record tokens per request, not context
-    length, so the tier cannot be chosen honestly. This under-states long-context
-    traffic on tiered models.
-  - **The catalog prices some models as a near relative** (`claude-fable-5-1`
-    as `claude-fable-5`, whose cache reads cost 4x). ✅ Resolved with a third
-    layer: `price_overrides.json`, checked against the vendor's own pricing
-    page and shipped with the code, beating the catalog and losing to
-    `cci price set`. It corrected two models and moved the corpus total by
-    $2,744. Anything still priced as a relative is reported, never hidden.
   - **1-hour cache writes were priced as 5-minute ones.** ✅ Fixed in
     migration 005 plus `cci backfill`, which fills a column added after a
     database was built from the logs still on disk — the alternative,

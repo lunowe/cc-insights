@@ -1,100 +1,142 @@
 {
  "agents": [
   {
-   "agentName": "workflow-subagent",
+   "agentName": "Plan",
    "source": "claude_code",
-   "threads": 44,
-   "activeMs": 20733000
+   "threads": 69,
+   "activeMs": 32125000
   },
   {
    "agentName": "code-reviewer",
    "source": "claude_code",
-   "threads": 38,
-   "activeMs": 20294000
+   "threads": 61,
+   "activeMs": 31598000
   },
   {
-   "agentName": "Plan",
+   "agentName": "workflow-subagent",
    "source": "claude_code",
-   "threads": 45,
-   "activeMs": 20273000
+   "threads": 70,
+   "activeMs": 30530000
   },
   {
    "agentName": "docs-writer",
    "source": "claude_code",
-   "threads": 40,
-   "activeMs": 18643000
-  },
-  {
-   "agentName": "test-runner",
-   "source": "claude_code",
-   "threads": 39,
-   "activeMs": 17816000
-  },
-  {
-   "agentName": "Explore",
-   "source": "claude_code",
-   "threads": 36,
-   "activeMs": 16378000
+   "threads": 63,
+   "activeMs": 29016000
   },
   {
    "agentName": "general-purpose",
    "source": "claude_code",
-   "threads": 31,
-   "activeMs": 14536000
+   "threads": 60,
+   "activeMs": 28179000
   },
   {
-   "agentName": "Ampere",
-   "source": "codex",
-   "threads": 11,
-   "activeMs": 11365000
+   "agentName": "test-runner",
+   "source": "claude_code",
+   "threads": 58,
+   "activeMs": 27776000
+  },
+  {
+   "agentName": "Explore",
+   "source": "claude_code",
+   "threads": 57,
+   "activeMs": 26907000
   },
   {
    "agentName": "Dirac",
    "source": "codex",
-   "threads": 10,
-   "activeMs": 9633000
+   "threads": 17,
+   "activeMs": 16052000
   },
   {
-   "agentName": "Joule",
+   "agentName": "Ampere",
    "source": "codex",
-   "threads": 10,
-   "activeMs": 8618000
+   "threads": 14,
+   "activeMs": 14164000
   },
   {
    "agentName": "Faraday",
    "source": "codex",
-   "threads": 6,
-   "activeMs": 6606000
+   "threads": 13,
+   "activeMs": 12000000
   },
   {
-   "agentName": "Ising",
+   "agentName": "Joule",
    "source": "codex",
-   "threads": 8,
-   "activeMs": 5898000
-  },
-  {
-   "agentName": "Lovelace",
-   "source": "codex",
-   "threads": 7,
-   "activeMs": 5788000
+   "threads": 12,
+   "activeMs": 10361000
   },
   {
    "agentName": "Curie",
    "source": "codex",
-   "threads": 5,
-   "activeMs": 5344000
+   "threads": 9,
+   "activeMs": 9180000
+  },
+  {
+   "agentName": "Lovelace",
+   "source": "codex",
+   "threads": 9,
+   "activeMs": 8947000
   },
   {
    "agentName": "Boltzmann",
    "source": "codex",
-   "threads": 7,
-   "activeMs": 5234000
+   "threads": 9,
+   "activeMs": 8473000
+  },
+  {
+   "agentName": "Rayleigh",
+   "source": "codex",
+   "threads": 10,
+   "activeMs": 8463000
   },
   {
    "agentName": "Planck",
    "source": "codex",
-   "threads": 5,
-   "activeMs": 4964000
+   "threads": 8,
+   "activeMs": 7751000
+  },
+  {
+   "agentName": "Ohm",
+   "source": "codex",
+   "threads": 7,
+   "activeMs": 7493000
+  },
+  {
+   "agentName": "Kelvin",
+   "source": "codex",
+   "threads": 6,
+   "activeMs": 7409000
+  },
+  {
+   "agentName": "Ising",
+   "source": "codex",
+   "threads": 9,
+   "activeMs": 6257000
+  },
+  {
+   "agentName": "Euler",
+   "source": "codex",
+   "threads": 7,
+   "activeMs": 6043000
+  },
+  {
+   "agentName": "Shannon",
+   "source": "codex",
+   "threads": 6,
+   "activeMs": 5253000
+  },
+  {
+   "agentName": "Gauss",
+   "source": "codex",
+   "threads": 8,
+   "activeMs": 5081000
+  },
+  {
+   "agentName": "Hopper",
+   "source": "codex",
+   "threads": 6,
+   "activeMs": 4873000
   },
   {
    "agentName": "Maxwell",
@@ -103,52 +145,10 @@
    "activeMs": 4859000
   },
   {
-   "agentName": "Euler",
-   "source": "codex",
-   "threads": 6,
-   "activeMs": 4793000
-  },
-  {
-   "agentName": "Rayleigh",
-   "source": "codex",
-   "threads": 5,
-   "activeMs": 4639000
-  },
-  {
-   "agentName": "Kelvin",
-   "source": "codex",
-   "threads": 4,
-   "activeMs": 4384000
-  },
-  {
-   "agentName": "Shannon",
-   "source": "codex",
-   "threads": 5,
-   "activeMs": 4383000
-  },
-  {
-   "agentName": "Hopper",
-   "source": "codex",
-   "threads": 5,
-   "activeMs": 4103000
-  },
-  {
    "agentName": "Noether",
    "source": "codex",
    "threads": 5,
    "activeMs": 3756000
-  },
-  {
-   "agentName": "Ohm",
-   "source": "codex",
-   "threads": 4,
-   "activeMs": 3653000
-  },
-  {
-   "agentName": "Gauss",
-   "source": "codex",
-   "threads": 5,
-   "activeMs": 3408000
   }
  ]
 }
