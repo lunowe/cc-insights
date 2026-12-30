@@ -11,6 +11,9 @@ import hashlib
 import io
 import sqlite3
 import tarfile
+import time
+from datetime import datetime
+from http.client import IncompleteRead
 
 import pytest
 
@@ -120,6 +123,41 @@ def test_a_failing_ccusage_keeps_the_last_costs(seeded, tmp_path, monkeypatch):
     assert rows(seeded) == before
 
 
+def test_nothing_can_write_between_reading_the_events_and_storing_costs(
+    seeded, tmp_path, monkeypatch
+):
+    """Otherwise a slow run stores costs older than another run already did."""
+    event(seeded, "t1", T0, model="known", i=1_000)
+    other = sqlite3.connect(tmp_path / "test.db", timeout=0, isolation_level=None)
+    real = ccusage.price
+
+    def price(*args, **kwargs):
+        with pytest.raises(sqlite3.OperationalError, match="locked"):
+            other.execute("BEGIN IMMEDIATE")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(ccusage, "price", price)
+    assert cost.derive_costs(seeded, tmp_path).events == 1
+    other.close()
+
+
+@pytest.mark.skipif(not hasattr(time, "tzset"), reason="needs tzset")
+def test_a_row_never_crosses_midnight_where_the_offset_is_half_an_hour(
+    seeded, tmp_path, monkeypatch
+):
+    monkeypatch.setenv("TZ", "Asia/Kolkata")
+    time.tzset()
+    try:
+        midnight = int(datetime(2026, 6, 2).timestamp() * 1000)
+        event(seeded, "t1", midnight - 60_000, model="known", i=1_000)
+        event(seeded, "t1", midnight + 60_000, model="known", i=1_000)
+        cost.derive_costs(seeded, tmp_path)
+        assert [x["ts"] - midnight for x in rows(seeded)] == [-60_000, 60_000]
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+
+
 def test_a_published_price_needs_no_override(seeded, tmp_path):
     event(seeded, "t1", T0, model="claude-opus-4-8", i=1_000)
     assert cost.derive_costs(seeded, tmp_path).total_nano == 5_000_000
@@ -157,6 +195,27 @@ def test_a_download_with_the_wrong_checksum_is_refused(tmp_path, monkeypatch):
     with pytest.raises(ccusage.CcusageError, match="checksum"):
         ccusage.binary_path(tmp_path)
     assert not list(tmp_path.rglob("ccusage*/**/ccusage"))
+
+
+def test_a_download_that_breaks_off_is_an_error_callers_expect(tmp_path, monkeypatch):
+    """Not an exception that ends `cci watch`."""
+    def broken(self, url, timeout):
+        raise IncompleteRead(b"")
+
+    monkeypatch.delenv(ccusage.BINARY_ENV, raising=False)
+    monkeypatch.setattr("urllib.request.OpenerDirector.open", broken)
+    with pytest.raises(ccusage.CcusageError):
+        ccusage.binary_path(tmp_path)
+
+
+def test_an_update_that_cannot_price_is_not_adopted(tmp_path, monkeypatch):
+    monkeypatch.delenv(ccusage.BINARY_ENV, raising=False)
+    before = ccusage.current_release(tmp_path)
+    monkeypatch.setattr(ccusage, "latest_release", lambda: ccusage.Release("99.0.0", {}))
+    monkeypatch.setattr(ccusage, "_install", lambda release, config_dir: tmp_path / "broken")
+    with pytest.raises(ccusage.CcusageError, match="staying on"):
+        ccusage.update(tmp_path)
+    assert ccusage.current_release(tmp_path) == before
 
 
 # --- the migration ------------------------------------------------------

@@ -1142,3 +1142,15 @@ def test_usage_splits_exactly_by_machine_and_filters_to_one(small):
         assert (alone["activeMs"], alone["cost"]["total"]) == (row["activeMs"], row["cost"])
         assert {s["hostId"] for s in metrics.timeline(conn, only)["spans"]} == {row["hostId"]}
     assert metrics.summary(conn, Filters(hosts=["nobody"]))["spans"] == 0
+
+
+def test_usage_no_pricing_run_has_reached_is_reported_not_hidden(small):
+    """A migrated database shows no costs yet. It must not look complete."""
+    conn, _ = small
+    before = metrics.hosts(conn)["hosts"][0]["tokens"]
+    conn.execute("DELETE FROM usage_cost")
+    c = metrics.cost(conn)
+    assert c["total"] == 0 and c["unpricedTokens"] == before > 0
+    assert [u["reason"] for u in c["unpriced"]] == ["not_yet"]
+    host = metrics.hosts(conn)["hosts"][0]
+    assert host["tokens"] == host["unpricedTokens"] == before

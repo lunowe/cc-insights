@@ -106,6 +106,9 @@ below are the ones where the named fix is not the whole story.
   working and the last costs stay. Behind a proxy or offline, put a ccusage
   binary on the machine and set `CC_INSIGHTS_CCUSAGE` to its path, also for
   the background job.
+- **`costs not updated: ccusage failed`:** the downloaded copy may be damaged.
+  Delete the `ccusage` folder in the config directory and run `cci cost`; it
+  downloads a fresh one.
 - **A new model shows as unpriced:** `cci price update`.
 - **Old databases missing the cache-write tier in cost:** run `cci backfill`.
   It fills the column from logs still on disk.

@@ -56,6 +56,9 @@ log = logging.getLogger(__name__)
 #: notices staleness, and 50 ms of stat per scan is affordable at that rate.
 DEFAULT_INTERVAL_S = 2.0
 
+#: How long to leave a failed pricing pass before trying again on an idle machine.
+PRICE_RETRY_S = 60.0
+
 #: (size, mtime_ns). Both, because a file can be rewritten to the same length
 #: and an editor can preserve mtime; together they miss almost nothing, and
 #: what they miss the next append catches.
@@ -154,6 +157,10 @@ class Cycle:
     cost_total: float = 0.0
     duration_s: float = 0.0
     errors: list[str] = field(default_factory=list)
+    #: False when ccusage failed, so some costs are older than the events.
+    priced: bool = True
+    #: True when this cycle caught up on costs an earlier one could not price.
+    caught_up: bool = False
 
     @property
     def did_work(self) -> bool:
@@ -181,12 +188,14 @@ def run_cycle(
     changed_files: int = 0,
     sources: Sequence[str] | None = None,
     full: bool = False,
+    reprice: bool = False,
 ) -> Cycle:
     """Ingest, derive and price once. Never raises for a bad log file.
 
     `full=True` re-derives and re-prices the whole database, which is what a
     first pass after a schema or price change needs. Otherwise both are scoped
-    to the sessions this ingest actually wrote to.
+    to the sessions this ingest actually wrote to. `reprice=True` prices
+    everything whatever changed, to catch up after a cycle that could not.
     """
     started = time.perf_counter()
     cycle = Cycle(at=db.now_ms(), changed_files=changed_files)
@@ -199,13 +208,12 @@ def run_cycle(
     scope = None if full else sorted(stats.session_ids)
     if full or scope:
         derive.derive(conn, idle_threshold_s=config.idle_threshold_s, session_ids=scope)
-        # An empty table means pricing has never worked here, for instance
-        # because ccusage could not be downloaded yet. Then price everything,
-        # not just this cycle's sessions.
-        priced = conn.execute("SELECT 1 FROM usage_cost LIMIT 1").fetchone()
+    if full or scope or reprice:
         try:
-            cost_mod.derive_costs(conn, config.config_dir, session_ids=scope if priced else None)
+            cost_mod.derive_costs(conn, config.config_dir, session_ids=None if reprice else scope)
+            cycle.caught_up = reprice
         except ccusage.CcusageError as exc:
+            cycle.priced = False
             cycle.errors.append(f"costs not updated: {exc}")
     cycle.spans, cycle.active_ms, cycle.cost_total = totals(conn)
 
@@ -258,6 +266,7 @@ def watch(
     _report(cycle, live, on_cycle)
     worked += bool(cycle.did_work)
     cycles += 1
+    behind, tried = not cycle.priced, time.monotonic()
 
     while max_cycles is None or cycles < max_cycles:
         # Waiting on the stop event rather than sleeping is what makes Ctrl-C
@@ -270,11 +279,14 @@ def watch(
 
         changed = _scan(watcher)
         cycles += 1
-        if not changed:
+        retry = behind and time.monotonic() - tried >= PRICE_RETRY_S
+        if not changed and not retry:
             continue
 
         try:
-            cycle = run_cycle(conn, config, changed_files=len(changed), sources=sources)
+            cycle = run_cycle(conn, config, changed_files=len(changed), sources=sources,
+                              reprice=behind)
+            behind, tried = not cycle.priced, time.monotonic()
         except Exception as exc:
             # A database locked by another writer, a disk full, a bug: report
             # it and keep watching. Exiting here is how a watcher is quietly
@@ -309,7 +321,7 @@ def _report(
     # Only a cycle that changed the data is published: a listening dashboard
     # refetches on every tick, and ticking when nothing moved would make it
     # refetch forever.
-    if live is not None and (cycle.did_work or cycle.errors):
+    if live is not None and (cycle.did_work or cycle.caught_up or cycle.errors):
         live.publish(cycle.as_dict())
 
 

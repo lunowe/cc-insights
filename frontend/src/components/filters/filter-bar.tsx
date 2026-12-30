@@ -153,7 +153,7 @@ export function FilterBar({
                 }))
               }
               aria-label="Environment"
-              className="h-9 max-w-full"
+              className="h-9 max-w-full overflow-x-auto"
             >
               {hosts.map((h) => (
                 <ToggleGroupItem

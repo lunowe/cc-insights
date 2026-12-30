@@ -1,8 +1,8 @@
 """What the recorded usage would have cost, priced by ccusage.
 
 `ccusage.py` runs the engine. This module decides what to ask it and stores
-the answers in `usage_cost`: one row per thread, model and UTC hour, cut at
-span boundaries. That is the coarsest row that still answers every filter the
+the answers in `usage_cost`: one row per thread, model and local hour, cut
+at span boundaries. That is the coarsest row that still answers every filter the
 dashboard has, because each one lies inside a single span and on a single day.
 Like `span`, the table is cleared and rebuilt whole and never edited.
 
@@ -53,8 +53,7 @@ NO_RATE = "no_rate"
 #: SQL for one row's whole cost. The one place the components are added up.
 TOTAL_NANO = "(" + " + ".join(f"{c}_nano" for c in COMPONENTS) + ")"
 
-_HOUR_MS = 3_600_000
-_DAY_MS = 24 * _HOUR_MS
+_DAY_MS = 86_400_000
 
 #: Tokens used to look up a rate: enough to be exact, far below any
 #: long-context threshold.
@@ -181,7 +180,9 @@ def _collect(conn: sqlite3.Connection, scope: Sequence[str] | None) -> list[_Row
         # Spans of one thread never overlap, so the last one to start before
         # the event is the only one that can hold it.
         span_no = bisect_right(spans.get(thread, ()), e["ts"])
-        key = (thread, span_no, e["ts"] // _HOUR_MS, model)
+        # The local hour, not the UTC one: where the offset is not a whole hour
+        # a UTC hour can straddle midnight.
+        key = (thread, span_no, time.localtime(e["ts"] / 1000)[:4], model)
         row = rows.get(key)
         if row is None:
             row = rows[key] = _Row(e["session_id"], thread, e["ts"], model)
@@ -214,19 +215,10 @@ def _split(total: int, weights: Mapping[str, float]) -> dict[str, int]:
     return parts
 
 
-def derive_costs(
-    conn: sqlite3.Connection, config_dir: Path, *, session_ids: Sequence[str] | None = None
-) -> CostResult:
-    """Rebuild `usage_cost`. Returns what was and was not priced.
-
-    With `session_ids`, only those sessions are priced again and the result
-    describes them alone. That is what `cci watch` does after each ingest.
-
-    Run it after `derive`: rows are cut at span boundaries. Raises
-    `CcusageError` before touching the table, so the last good costs stay.
-    """
-    scope = list(dict.fromkeys(session_ids)) if session_ids is not None else None
-    started = time.perf_counter()
+def _price(
+    conn: sqlite3.Connection, config_dir: Path, scope: Sequence[str] | None
+) -> tuple[CostResult, list[tuple]]:
+    """What the events in scope cost, and the `usage_cost` rows that say so."""
     rows = _collect(conn, scope)
 
     named = [r for r in rows if r.model]
@@ -272,9 +264,29 @@ def derive_costs(
             r.tokens, reason, int(bool(price and price.estimated)),
             *(parts.get(c, 0) for c in COMPONENTS),
         ))
+    return result, records
 
+
+def derive_costs(
+    conn: sqlite3.Connection, config_dir: Path, *, session_ids: Sequence[str] | None = None
+) -> CostResult:
+    """Rebuild `usage_cost`. Returns what was and was not priced.
+
+    With `session_ids`, only those sessions are priced again and the result
+    describes them alone. That is what `cci watch` does after each ingest.
+
+    Run it after `derive`: rows are cut at span boundaries. Raises
+    `CcusageError` before touching the table, so the last good costs stay.
+    """
+    scope = list(dict.fromkeys(session_ids)) if session_ids is not None else None
+    started = time.perf_counter()
+    ccusage.binary_path(config_dir)     # download, if needed, before locking
+    # The lock is taken before the events are read. Otherwise a run that
+    # started earlier and finished later would replace newer costs with its
+    # older picture.
     conn.execute("BEGIN IMMEDIATE")
     try:
+        result, records = _price(conn, config_dir, scope)
         if scope is None:
             conn.execute("DELETE FROM usage_cost")
         else:
@@ -353,7 +365,8 @@ def set_override(
 ) -> None:
     """Set a model's rates, in dollars per million tokens, by component.
 
-    Replaces an earlier override. A component left out keeps ccusage's rate.
+    Replaces an earlier override. It is the price at every context size. A
+    cache rate left out follows ccusage's default for the model's family.
     """
     conn.execute(
         f"INSERT OR REPLACE INTO price_override (model, note, updated_at,"

@@ -57,7 +57,8 @@ _ARCH = {"arm64": "arm64", "aarch64": "arm64", "x86_64": "x64", "amd64": "x64"}
 
 _CONNECT_TIMEOUT_S = 5
 _DOWNLOAD_TIMEOUT_S = 60
-_RUN_TIMEOUT_S = 600
+#: Pricing holds the database's write lock, so a hang must end.
+_RUN_TIMEOUT_S = 120
 
 
 class CcusageError(RuntimeError):
@@ -101,9 +102,10 @@ def current_release(config_dir: Path) -> Release:
     pinned = Release.load(PINNED_PATH)
     try:
         chosen = Release.load(config_dir / "ccusage" / "release.json")
-    except (OSError, ValueError, KeyError):
-        return pinned
-    return chosen if chosen.order > pinned.order else pinned
+        newer = chosen.order > pinned.order
+    except (OSError, ValueError, KeyError, TypeError):
+        return pinned       # absent, or damaged: the pinned one always works
+    return chosen if newer else pinned
 
 
 def _connect(address: tuple[str, int], timeout: float | None = None,
@@ -147,8 +149,8 @@ def _fetch(url: str) -> bytes:
         opener = urllib.request.build_opener(_Handler())
         with opener.open(url, timeout=_DOWNLOAD_TIMEOUT_S) as response:
             return response.read()
-    except OSError as exc:
-        raise CcusageError(f"could not download {url}: {exc}") from exc
+    except (OSError, http.client.HTTPException) as exc:
+        raise CcusageError(f"could not download {url}: {exc!r}") from exc
 
 
 def _install(release: Release, config_dir: Path) -> Path:
@@ -166,10 +168,10 @@ def _install(release: Release, config_dir: Path) -> Path:
     if digest != package["integrity"]:
         raise CcusageError(f"{package['url']} does not match its published checksum")
     with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as tar:
-        member = tar.extractfile(f"package/bin/{name}")
-        if member is None:
-            raise CcusageError(f"{package['url']} holds no {name}")
-        content = member.read()
+        try:
+            content = tar.extractfile(f"package/bin/{name}").read()
+        except KeyError as exc:
+            raise CcusageError(f"{package['url']} holds no {name}") from exc
     binary.parent.mkdir(parents=True, exist_ok=True)
     # Written beside the target and renamed, so two jobs installing at once
     # each see either no binary or a whole one.
@@ -190,20 +192,40 @@ def binary_path(config_dir: Path) -> Path:
 
 def latest_release() -> Release:
     """What npm calls the latest ccusage, with the checksum of every build."""
-    version = json.loads(_fetch(f"{_REGISTRY}/ccusage/latest"))["version"]
-    packages = {}
-    for target in _TARGETS:
-        doc = json.loads(_fetch(f"{_REGISTRY}/@ccusage%2fccusage-{target}/{version}"))
-        packages[target] = {"url": doc["dist"]["tarball"], "integrity": doc["dist"]["integrity"]}
+    try:
+        version = json.loads(_fetch(f"{_REGISTRY}/ccusage/latest"))["version"]
+        packages = {}
+        for target in _TARGETS:
+            dist = json.loads(_fetch(f"{_REGISTRY}/@ccusage%2fccusage-{target}/{version}"))["dist"]
+            packages[target] = {"url": dist["tarball"], "integrity": dist["integrity"]}
+    except (ValueError, KeyError, TypeError) as exc:
+        raise CcusageError(f"{_REGISTRY} gave an unexpected answer: {exc!r}") from exc
     return Release(version=version, packages=packages)
 
 
 def update(config_dir: Path) -> tuple[Release, Release]:
-    """Install the latest release. Returns (before, after)."""
+    """Install the latest release. Returns (before, after).
+
+    It has to price something before it is adopted. A release that does not
+    run here, or reads usage differently, raises and the current one stays.
+    """
+    if os.environ.get(BINARY_ENV):
+        raise CcusageError(f"{BINARY_ENV} is set, so that binary is the one in use")
     before, latest = current_release(config_dir), latest_release()
     if latest.order <= before.order:
         return before, before
-    _install(latest, config_dir)
+    # One of every kind of token, so `_match` notices a changed reading of any.
+    sample = Bucket("claude-opus-4-8", [Request(
+        ts=1_790_000_000_000, input=10, output=20, cache_read=30, cache_write=40,
+        cache_write_1h=5)])
+    try:
+        works = _run(_install(latest, config_dir), [sample], {})[0].known
+    except CcusageError as exc:
+        raise CcusageError(f"staying on ccusage {before.version}: {latest.version} "
+                           f"does not work here: {exc}") from exc
+    if not works:
+        raise CcusageError(f"staying on ccusage {before.version}: {latest.version} "
+                           f"has no price for {sample.model}")
     (config_dir / "ccusage" / "release.json").write_text(latest.dump())
     return before, latest
 
@@ -286,7 +308,12 @@ def price(
     """
     if not buckets:
         return []
-    binary = binary_path(config_dir)
+    return _run(binary_path(config_dir), buckets, overrides or {})
+
+
+def _run(
+    binary: Path, buckets: Sequence[Bucket], overrides: Mapping[str, Mapping[str, float]]
+) -> list[Price]:
     with tempfile.TemporaryDirectory(prefix="cci-price-") as tmp:
         root = Path(tmp)
         logs = root / "projects" / "p"
@@ -296,7 +323,7 @@ def price(
             (logs / f"{i}.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
         # Always passed, so ccusage never looks for the user's own config.
         config = root / "ccusage.json"
-        config.write_text(json.dumps({"defaults": {"pricingOverrides": overrides or {}}}))
+        config.write_text(json.dumps({"defaults": {"pricingOverrides": overrides}}))
         rows = _report(binary, root, config)
     return _match(buckets, rows)
 
@@ -308,7 +335,8 @@ def _report(binary: Path, root: Path, config: Path) -> list[dict[str, Any]]:
         "HOME": str(root), "USERPROFILE": str(root), "CLAUDE_CONFIG_DIR": str(root),
         "DO_NOT_TRACK": "1", "CCUSAGE_TELEMETRY_DISABLED": "1",
     }
-    command = [str(binary), "claude", "session", "--json", "--offline",
+    # Absolute, because ccusage starts in the temporary folder.
+    command = [str(binary.resolve()), "claude", "session", "--json", "--offline",
                "--mode", "calculate", "--timezone", "UTC", "--config", str(config)]
     try:
         done = subprocess.run(command, cwd=root, env=env, capture_output=True,
@@ -316,7 +344,8 @@ def _report(binary: Path, root: Path, config: Path) -> list[dict[str, Any]]:
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise CcusageError(f"could not run {binary}: {exc}") from exc
     if done.returncode != 0:
-        raise CcusageError(f"ccusage failed: {done.stderr.strip()[:500]}")
+        raise CcusageError(f"ccusage failed (exit {done.returncode}): "
+                           f"{done.stderr.strip()[:500] or 'no message'}")
     try:
         return json.loads(done.stdout)["sessions"]
     except (ValueError, KeyError, TypeError) as exc:

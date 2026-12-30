@@ -47,6 +47,7 @@ const COMPONENTS: { key: ComponentKey; label: string; color: string }[] = [
 const UNPRICED_REASON: Record<UnpricedReason, string> = {
   no_rate: "no known price",
   no_model: "no model named in the thread",
+  not_yet: "not priced yet",
 }
 
 /** One 100 % bar: each component's share of that bar's whole. */
@@ -250,7 +251,9 @@ export function CostChart({
           }),
         ...unpriced.map((u) => ({
           kind: "Unpriced",
-          name: u.model ?? "(no model named)",
+          name:
+            u.model ??
+            (u.reason === "not_yet" ? "(not priced yet)" : "(no model named)"),
           cost: "—",
           share: "—",
           tokens: formatCompact(u.tokens),
@@ -340,7 +343,10 @@ export function CostChart({
                   {unpriced.slice(0, 2).map((u, i) => (
                     <span key={`${u.model ?? ""}-${u.reason}`}>
                       {i > 0 ? ", " : ""}
-                      {u.model ?? "no model named"}{" "}
+                      {u.model ??
+                        (u.reason === "not_yet"
+                          ? "not priced yet"
+                          : "no model named")}{" "}
                       <span className="num">{formatCompact(u.tokens)}</span>
                     </span>
                   ))}

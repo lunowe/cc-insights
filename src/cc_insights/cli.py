@@ -330,7 +330,7 @@ def cmd_price_list(args: argparse.Namespace) -> int:
     finally:
         conn.close()
     if not card:
-        print("nothing priced yet \u2014 run `cci ingest`, then `cci derive`")
+        print("nothing priced yet \u2014 run `cci cost`")
         return 0
     print(f"\n{'MODEL':<32} {'INPUT':>8} {'OUTPUT':>8} {'CACHE R':>8} {'WRITE 5M':>8} "
           f"{'WRITE 1H':>8}")
@@ -361,10 +361,15 @@ def cmd_price_update(args: argparse.Namespace) -> int:
         print(f"not updated: {exc}", file=sys.stderr)
         return 1
     if after.version == before.version:
-        print(f"ccusage {before.version} is the latest release; prices are up to date")
-        return 0
-    print(f"updated ccusage {before.version} \u2192 {after.version}")
+        print(f"ccusage {before.version} is already the latest release")
+    else:
+        print(f"updated ccusage {before.version} \u2192 {after.version}")
+    # Either way, so running it again finishes an update whose pricing failed.
     return cmd_cost(args)
+
+
+#: Far above any real price, and low enough that a total stays a 64-bit integer.
+_MAX_RATE = 10_000
 
 
 def cmd_price_set(args: argparse.Namespace) -> int:
@@ -372,11 +377,8 @@ def cmd_price_set(args: argparse.Namespace) -> int:
         "input": args.input, "output": args.output, "cache_read": args.cache_read,
         "cache_write": args.cache_write, "cache_write_1h": args.cache_write_1h,
     }
-    if all(r is None for r in rates.values()):
-        print("give at least one rate, for example --input 3 --output 15", file=sys.stderr)
-        return 2
-    if any(r is not None and not 0 <= r < float("inf") for r in rates.values()):
-        print("a rate is zero or more dollars per million tokens", file=sys.stderr)
+    if any(r is not None and not 0 <= r <= _MAX_RATE for r in rates.values()):
+        print(f"a rate is between 0 and {_MAX_RATE:,} dollars per million tokens", file=sys.stderr)
         return 2
     cfg, conn = _open_db(args)
     try:
@@ -487,8 +489,11 @@ def cmd_stats(args: argparse.Namespace) -> int:
               "not a bill; a subscription")
         print("  charges a flat fee no matter how many tokens run through it.")
         if s.unpriced_tokens:
-            print(f"  excludes {s.unpriced_tokens / 1e6:,.1f}M tokens with no known price.")
+            print(f"  excludes {s.unpriced_tokens / 1e6:,.1f}M tokens with no price.")
         print("  full breakdown: cci cost")
+    elif s.unpriced_tokens:
+        print("\nLIST-PRICE EQUIVALENT")
+        print(f"  {s.unpriced_tokens / 1e6:,.1f}M tokens not priced yet. Run: cci cost")
     print()
     return 0
 
@@ -2469,8 +2474,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     pset = psub.add_parser("set", help="set your own rate, in US dollars per million tokens")
     pset.add_argument("model")
-    for flag in ("--input", "--output", "--cache-read", "--cache-write", "--cache-write-1h"):
-        pset.add_argument(flag, type=float, metavar="PER_MTOK")
+    for flag in ("--input", "--output"):
+        pset.add_argument(flag, type=float, metavar="PER_MTOK", required=True)
+    for flag in ("--cache-read", "--cache-write", "--cache-write-1h"):
+        pset.add_argument(flag, type=float, metavar="PER_MTOK",
+                          help="default: ccusage's usual ratio for the model's family")
     pset.add_argument("--note")
     pset.set_defaults(fn=cmd_price_set)
 

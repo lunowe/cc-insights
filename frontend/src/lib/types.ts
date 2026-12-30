@@ -301,7 +301,7 @@ export type Heatmap = {
 }
 
 /** Why tokens went unpriced. Stored by the backend, never inferred here. */
-export type UnpricedReason = "no_rate" | "no_model"
+export type UnpricedReason = "no_rate" | "no_model" | "not_yet"
 
 /**
  * GET /api/cost — the list-price equivalent, broken down and qualified.
@@ -318,6 +318,7 @@ export type Cost = CostTotals & {
    * What could not be priced, and why:
    *   no_rate   ccusage knows no price for the model
    *   no_model  nothing in the thread said which model ran
+   *   not_yet   recorded, but no pricing run has reached it
    */
   unpriced: {
     model: string | null

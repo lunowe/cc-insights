@@ -280,8 +280,9 @@ type Cost = CostTotals & {
   // What could not be priced, and why:
   //   no_rate   ccusage knows no price for the model
   //   no_model  nothing in the thread said which model ran (model is null)
+  //   not_yet   recorded, but no pricing run has reached it (model is null)
   unpriced: { model: string | null;
-              reason: "no_rate" | "no_model";
+              reason: "no_rate" | "no_model" | "not_yet";
               tokens: number; events: number }[];
 };
 

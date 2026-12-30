@@ -273,7 +273,12 @@ export function CostTiles({
         size="lg"
         className="col-span-2"
         label="List-price equivalent"
-        value={money(cost.total)}
+        value={
+          // Nothing priced is not the same as nothing spent.
+          cost.pricedEvents === 0 && cost.unpricedTokens > 0
+            ? "—"
+            : money(cost.total)
+        }
         unit={unit ?? undefined}
         sub={
           <>
@@ -320,7 +325,11 @@ export function CostTiles({
                   {unpricedModels > 1
                     ? `${unpricedModels} models, mostly `
                     : "Mostly "}
-                  {topUnpriced.model ?? "events naming no model"} (
+                  {topUnpriced.model ??
+                    (topUnpriced.reason === "not_yet"
+                      ? "usage waiting for the next pricing run"
+                      : "events naming no model")}{" "}
+                  (
                   <span className="num">{formatCompact(topUnpriced.tokens)}</span>
                   ).
                 </>
@@ -332,11 +341,12 @@ export function CostTiles({
           unpriced.length === 0 ? undefined : (
             <>
               Not in the total, and not zero-cost — ccusage knows no price for
-              them.{" "}
+              them, or has not reached them yet.{" "}
               {unpriced.map((u, i) => (
                 <span key={`${u.model ?? ""}-${u.reason}`}>
                   {i > 0 ? " · " : ""}
-                  {u.model ?? "no model named"}{" "}
+                  {u.model ??
+                    (u.reason === "not_yet" ? "not priced yet" : "no model named")}{" "}
                   <span className="num">{formatCompact(u.tokens)}</span>
                 </span>
               ))}

@@ -10,8 +10,8 @@
 
 -- A rate a person set because the catalogs lack a model or their contract
 -- differs. Handed to ccusage as a pricing override. US dollars per million
--- tokens, because ccusage prices in dollars. NULL leaves ccusage's own rate
--- for that component in place.
+-- tokens, because ccusage prices in dollars. NULL leaves that
+-- component to ccusage.
 CREATE TABLE price_override (
     model               TEXT PRIMARY KEY,
     input_mtok          REAL,
@@ -39,7 +39,7 @@ DROP TABLE event_unpriced;
 DROP TABLE event_cost;
 DROP TABLE model_price;
 
--- What a stretch of work cost: one row per thread, model and UTC hour, never
+-- What a stretch of work cost: one row per thread, model and local hour, never
 -- crossing a span boundary. Derived, and rebuilt by `cci cost`.
 --
 -- `ts` is the first priced event in the stretch, so it falls inside exactly

@@ -35,7 +35,7 @@ class Summary:
     models: list[tuple[str, int]] = field(default_factory=list)
     tokens: tuple[int, int, int] = (0, 0, 0)
     #: List-price equivalent of every priced event, in dollars, with the
-    #: tokens that have no known price. Never a bill -- see cost.py.
+    #: tokens that have no price, or none yet. Never a bill -- see cost.py.
     cost: float = 0.0
     unpriced_tokens: int = 0
 
@@ -129,6 +129,9 @@ def summarize(conn: sqlite3.Connection) -> Summary:
     s.tokens = (row[0], row[1], row[2])
 
     s.cost = cost.total(conn)
-    s.unpriced_tokens = _scalar(
-        conn, "SELECT coalesce(sum(tokens), 0) FROM usage_cost WHERE unpriced IS NOT NULL")
+    s.unpriced_tokens = max(0, _scalar(
+        conn, """SELECT coalesce(sum(coalesce(input_tokens, 0) + coalesce(output_tokens, 0)
+                     + coalesce(cache_read_tokens, 0) + coalesce(cache_write_tokens, 0)), 0)
+                 FROM event""")
+        - _scalar(conn, "SELECT coalesce(sum(tokens), 0) FROM usage_cost WHERE unpriced IS NULL"))
     return s

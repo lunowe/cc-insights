@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from cc_insights import db, live as live_mod, watch
+from cc_insights import ccusage, db, live as live_mod, watch
 from cc_insights.config import Config
 
 CLAUDE = "claude_code"
@@ -221,6 +221,28 @@ def test_totals_are_the_whole_database(corpus):
         conn.execute("SELECT coalesce(sum(input_nano + output_nano + cache_read_nano"
                      " + cache_write_nano + cache_write_1h_nano), 0) FROM usage_cost"
                      ).fetchone()[0] / 1e9)
+
+
+def test_costs_missed_while_ccusage_was_down_are_caught_up(
+    needs_ccusage, corpus, monkeypatch
+):
+    """The missed session never changes again, so only the retry can reach it."""
+    conn, cfg, _ = corpus
+    live = watch.LiveState()
+    down = [True]
+    real = ccusage.price
+
+    def price(*args, **kwargs):
+        if down.pop() if down else False:
+            raise ccusage.CcusageError("down")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(ccusage, "price", price)
+    monkeypatch.setattr(watch, "PRICE_RETRY_S", 0)
+    seen: list[watch.Cycle] = []
+    watch.watch(conn, cfg, interval_s=0, watcher=FakeWatcher([]), max_cycles=4,
+                on_cycle=seen.append, live=live)
+    assert [(c.priced, c.caught_up) for c in seen] == [(False, False), (True, True)]
 
 
 # --- the loop -----------------------------------------------------------
