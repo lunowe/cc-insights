@@ -197,12 +197,18 @@ def cmd_derive(args: argparse.Namespace) -> int:
             f"derived {d.spans:,} spans over {d.threads:,} threads "
             f"({d.active_ms / 3_600_000:,.1f} h active, idle threshold {threshold}s)"
         )
-        # A probe is filed under this machine, which a database that was only
-        # ever synced into does not know yet.
-        db.upsert_host(conn, cfg.host_id, cfg.hostname, config_mod.host_os())
-        g = grouping.detect(conn, host_id=cfg.host_id)
-        if g.projects_moved:
-            print(f"  regrouped {g.projects_moved:,} path(s)")
+        try:
+            # A probe is filed under this machine, which a database that was only
+            # ever synced into does not know yet.
+            db.upsert_host(conn, cfg.host_id, cfg.hostname, config_mod.host_os())
+            g = grouping.detect(conn, host_id=cfg.host_id)
+            if g.projects_moved:
+                print(f"  regrouped {g.projects_moved:,} path(s)")
+            for failure in g.probe_failures[:5]:
+                print(f"  probe failed: {failure}", file=sys.stderr)
+        except Exception as exc:
+            # The next run tries again. Costs and sync do not wait for it.
+            print(f"  groups not updated: {exc}", file=sys.stderr)
         if not args.no_cost:
             c = cost_mod.derive_costs(conn, cfg.config_dir)
     except ccusage.CcusageError as exc:

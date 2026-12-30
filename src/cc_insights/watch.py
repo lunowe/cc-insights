@@ -211,7 +211,10 @@ def run_cycle(
     # Asking git about every path takes seconds on a large history, so a cycle
     # does it only when a new path showed up.
     if full or stats.projects_written:
-        grouping.detect(conn, host_id=config.host_id)
+        try:
+            grouping.detect(conn, host_id=config.host_id)
+        except Exception as exc:
+            cycle.errors.append(f"groups not updated: {exc}")
     if full or scope or reprice:
         try:
             cost_mod.derive_costs(conn, config.config_dir, session_ids=None if reprice else scope)

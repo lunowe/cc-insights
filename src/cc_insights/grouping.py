@@ -42,6 +42,7 @@ import os
 import re
 import sqlite3
 import subprocess
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -53,6 +54,10 @@ from cc_insights.ids import make_id
 # A git call on a stale network mount can hang forever. Five seconds is plenty
 # for a local `git remote get-url`, and one bad path must never abort a run.
 GIT_TIMEOUT_S = 5.0
+
+#: For all paths together, because the background job waits for this. Paths it
+#: does not get to keep their cached answer.
+PROBE_BUDGET_S = 60.0
 
 ORIGIN_GIT_REMOTE = "git_remote"
 ORIGIN_GIT_COMMON_DIR = "git_common_dir"
@@ -101,7 +106,10 @@ def normalize_remote(url: str | None) -> str | None:
         return None
 
     if "://" in text:
-        parts = urlsplit(text)
+        try:
+            parts = urlsplit(text)
+        except ValueError:  # `https://user:pa[ss@host/...`: no evidence, not a crash
+            return None
         scheme = parts.scheme.lower()
         try:
             host = (parts.hostname or "").lower()
@@ -225,7 +233,7 @@ def worktree_shape(root_path: str) -> WorktreeShape | None:
 @dataclass(slots=True)
 class Probe:
     exists: bool = False
-    git_ran: bool = False           # the binary executed; its answer is usable
+    git_ran: bool = False           # it is a repository and git answered
     remote: str | None = None       # raw, not yet normalized
     common_dir: str | None = None
 
@@ -258,18 +266,19 @@ def probe_path(root_path: str) -> Probe:
     if not p.exists:
         return p
 
-    ran, remote = _git(root_path, ["remote", "get-url", "origin"])
-    p.git_ran = ran
-    p.remote = remote
-
-    ran2, common = _git(root_path, ["rev-parse", "--path-format=absolute", "--git-common-dir"])
-    if not ran2 or common is None:
+    ran, common = _git(root_path, ["rev-parse", "--path-format=absolute", "--git-common-dir"])
+    if ran and common is None:
         # --path-format needs git >= 2.31; fall back and absolutize ourselves.
-        ran2, common = _git(root_path, ["rev-parse", "--git-common-dir"])
+        ran, common = _git(root_path, ["rev-parse", "--git-common-dir"])
         if common and not os.path.isabs(common):
             common = os.path.normpath(os.path.join(root_path, common))
-    p.git_ran = p.git_ran or ran2
+    if common is None:
+        # Not a repository, or no longer one, or git itself is broken: a macOS
+        # update leaves a `git` that only fails. None of them is news about
+        # which repository this was.
+        return p
     p.common_dir = common
+    p.git_ran, p.remote = _git(root_path, ["remote", "get-url", "origin"])
     return p
 
 
@@ -372,8 +381,8 @@ def load_probes(conn: sqlite3.Connection, host_id: str | None) -> dict[str, sqli
       answer is a perfectly good stand-in when we have none -- and it is what
       lets rule 1 group a project this machine has never checked out.
 
-    "Not here, and never was" is no answer. Every machine records it for every
-    path it does not have, so it must not hide what another machine knows.
+    A row without git information is no answer. Every machine writes one for
+    every path it does not have, so it must not hide what another one knows.
 
     Ordering avoids a bare `detected_at DESC`: SQLite sorts NULLs first under
     DESC and PostgreSQL sorts them last, so the coalesce is what keeps the two
@@ -388,7 +397,7 @@ def load_probes(conn: sqlite3.Connection, host_id: str | None) -> dict[str, sqli
     ).fetchall()
 
     def knows(row: sqlite3.Row) -> bool:
-        return bool(row["path_exists"] or row["git_remote"] or row["git_common_dir"])
+        return bool(row["git_remote"] or row["git_common_dir"])
 
     best: dict[str, sqlite3.Row] = {}
     for r in rows:
@@ -716,6 +725,30 @@ def detect(
             )
         _probe_all(conn, projects, result, host_id=host_id, write=not dry_run)
 
+    if dry_run:
+        _plan(conn, projects, result)
+        return result
+
+    # Probing takes seconds, and this runs in the background, so someone may
+    # have pinned or renamed something since. Read again under the write lock,
+    # and plan and write from that.
+    owns_txn = not conn.in_transaction
+    if owns_txn:
+        conn.execute("BEGIN IMMEDIATE")
+    try:
+        projects = load_projects(conn, host_id)
+        _plan(conn, projects, result)
+        _apply(conn, projects, result)
+        if owns_txn:
+            conn.execute("COMMIT")
+    except BaseException:
+        if owns_txn and conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise
+    return result
+
+
+def _plan(conn: sqlite3.Connection, projects: list[Project], result: GroupingResult) -> None:
     planner = _Planner(projects)
     planner.run()
 
@@ -734,9 +767,6 @@ def detect(
             result.by_rule[rule] = result.by_rule.get(rule, 0) + 1
 
     _score(conn, projects, result)
-    if not dry_run:
-        _apply(conn, projects, result)
-    return result
 
 
 def _probe_all(
@@ -765,7 +795,11 @@ def _probe_all(
         )
     }
     ts = now_ms()
+    deadline = time.monotonic() + PROBE_BUDGET_S
     for p in projects:
+        if time.monotonic() > deadline:
+            result.probe_failures.append(f"stopped after {PROBE_BUDGET_S:g} s: git is slow")
+            break
         if paths.flavor(p.root_path) != paths.LOCAL:
             # A path from another machine. `os.path.isdir` would say False and
             # we would record path_exists = 0, marking a colleague's live
@@ -787,7 +821,8 @@ def _probe_all(
         p.detected_at = ts
         if probe.exists and probe.git_ran:
             # Only overwrite when git actually answered. A path that has since
-            # disappeared -- or a machine without git -- keeps what it learned.
+            # disappeared, or lost its git data, or a machine without a working
+            # git keeps what it learned.
             remote, common = probe.remote, probe.common_dir
             p.git_remote = probe.remote
             p.git_common_dir = probe.common_dir
@@ -803,7 +838,10 @@ def _probe_all(
                        git_common_dir = excluded.git_common_dir,
                        path_exists    = excluded.path_exists,
                        detected_at    = excluded.detected_at""",
-                (p.project_id, host_id, remote, common, p.path_exists, p.detected_at),
+                # Normalized, so no user name or password is kept, also not one
+                # that an older version stored.
+                (p.project_id, host_id, normalize_remote(remote), common, p.path_exists,
+                 p.detected_at),
             )
 
 
@@ -830,26 +868,6 @@ _GROUP_META = ("remote_url", "forge", "owner", "repo", "web_url")
 
 
 def _apply(conn: sqlite3.Connection, projects: list[Project], result: GroupingResult) -> None:
-    """Write the plan in one transaction.
-
-    The background job runs this every 15 minutes, so a `cci group` command or
-    a second job can be writing too. Without the lock, one could sweep up a
-    group the other has just made and not filled yet.
-    """
-    owns_txn = not conn.in_transaction
-    if owns_txn:
-        conn.execute("BEGIN IMMEDIATE")
-    try:
-        _write_plan(conn, projects, result)
-    except BaseException:
-        if owns_txn:
-            conn.execute("ROLLBACK")
-        raise
-    if owns_txn:
-        conn.execute("COMMIT")
-
-
-def _write_plan(conn: sqlite3.Connection, projects: list[Project], result: GroupingResult) -> None:
     ts = now_ms()
 
     # 1. Groups first: project.group_id is a foreign key into this table.
@@ -888,11 +906,8 @@ def _write_plan(conn: sqlite3.Connection, projects: list[Project], result: Group
             continue
         if p.pinned:
             raise AssertionError(f"refusing to move pinned project {p.root_path}")
-        # Probing takes seconds, and someone may have pinned the row since it was
-        # read. Their answer is final, so it is checked again here.
         conn.execute(
-            "UPDATE project SET group_id = ? WHERE project_id = ? AND group_pinned = 0",
-            (target, p.project_id),
+            "UPDATE project SET group_id = ? WHERE project_id = ?", (target, p.project_id)
         )
 
     # 3. Sweep up automatic groups nobody is in any more. Manual groups survive

@@ -166,6 +166,7 @@ def dump(conn: sqlite3.Connection) -> tuple:
         ("/srv/git/repo.git", "/srv/git/repo"),
         ("", None),
         ("   ", None),
+        ("https://user:pa[ss@github.com/o/r.git", None),   # urlsplit refuses it
         (None, None),
     ],
 )
@@ -612,7 +613,7 @@ def test_probe_of_a_missing_path_keeps_what_was_cached(conn, tmp_path):
 
     row = probe_row(conn, pid)
     assert row["path_exists"] == 0
-    assert row["git_remote"] == "https://github.com/o/repo.git"   # not wiped
+    assert row["git_remote"] == "https://github.com/o/repo"   # not wiped
     assert row["git_common_dir"] == "/w/repo/.git"
     assert row["detected_at"] is not None
     assert group_names(conn)[gone] == "repo"
@@ -625,6 +626,36 @@ def test_probe_of_a_missing_path_runs_no_subprocess(conn, tmp_path, monkeypatch)
     monkeypatch.setattr(grouping.subprocess, "run", boom)
     add_project(conn, str(tmp_path / "vanished"))
     grouping.detect(conn, probe_fs=True)
+
+
+@pytest.mark.skipif(GIT is None, reason="git is not installed")
+def test_git_trouble_keeps_what_was_learned_and_no_password_is_stored(conn, tmp_path, monkeypatch):
+    repo, tree = tmp_path / "app", tmp_path / "elsewhere" / "feature-x"
+    for args in (["init", "-q", str(repo)],
+                 ["-C", str(repo), "remote", "add", "origin", "https://me:hunter2@example.com/o/app.git"],
+                 ["-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com",
+                  "commit", "-q", "--allow-empty", "-m", "x"],
+                 ["-C", str(repo), "worktree", "add", "-q", str(tree)]):
+        subprocess.run([GIT, *args], check=True, capture_output=True)
+    for path in (repo, tree):
+        add_project(conn, str(path))
+    expected = {str(repo): "app", str(tree): "app"}
+    grouping.detect(conn, probe_fs=True)
+    assert group_names(conn) == expected
+    assert {r[0] for r in conn.execute("SELECT git_remote FROM project_probe")} == {
+        "https://example.com/o/app"}
+
+    # As after a macOS update, until Xcode's tools are installed again.
+    with monkeypatch.context() as m:
+        m.setattr(grouping, "_git", lambda path, args: (True, None))
+        grouping.detect(conn, probe_fs=True)
+    assert group_names(conn) == expected
+
+    shutil.rmtree(repo / ".git")   # the worktree's git data is in there too
+    grouping.detect(conn, probe_fs=True)
+    shutil.rmtree(tree)
+    grouping.detect(conn, probe_fs=True)
+    assert group_names(conn) == expected
 
 
 def test_one_bad_path_does_not_abort_the_run(conn, tmp_path, monkeypatch):
@@ -804,6 +835,15 @@ def test_cli_derive_groups_paths_and_leaves_a_pin_made_meanwhile(cli_db, capsys,
     capsys.readouterr()
     assert run("derive", "--no-cost") == 0
     assert group_names(conn) == expected and "regrouped" not in capsys.readouterr().out
+
+
+def test_cli_derive_goes_on_when_grouping_fails(cli_db, capsys, monkeypatch):
+    _, run = cli_db
+    priced = []
+    monkeypatch.setattr(cli.cost_mod, "derive_costs", lambda *a: priced.append(1))
+    monkeypatch.setattr(grouping, "detect", lambda *a, **kw: 1 / 0)
+    assert run("derive") == 0 and priced == [1]
+    assert "groups not updated" in capsys.readouterr().err
 
 
 def test_cli_group_auto_then_list(cli_db, capsys):
