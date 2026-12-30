@@ -266,10 +266,24 @@ def _git(path: str, args: list[str]) -> tuple[bool, str | None]:
     return True, out or None
 
 
+def _maybe_repo(root_path: str) -> bool:
+    """Is there a `.git` here or above, or does this look like a bare repo?
+
+    Not to save time. On macOS, reading in ~/Documents, ~/Desktop or ~/Downloads
+    asks the user for permission, and blocks until they answer. The background
+    job must not do that for folders that are no repository. Looking whether a
+    name exists needs no permission.
+    """
+    folder = Path(root_path)
+    return os.path.exists(folder / "objects") or any(
+        os.path.exists(d / ".git") for d in (folder, *folder.parents)
+    )
+
+
 def probe_path(root_path: str) -> Probe:
     """Ask the filesystem what it knows about one project root."""
     p = Probe(exists=os.path.isdir(root_path))
-    if not p.exists:
+    if not p.exists or not _maybe_repo(root_path):
         return p
 
     ran, common = _git(root_path, ["rev-parse", "--path-format=absolute", "--git-common-dir"])

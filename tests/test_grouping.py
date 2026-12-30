@@ -664,6 +664,18 @@ def test_git_trouble_keeps_what_was_learned_and_no_password_is_stored(conn, tmp_
     assert group_names(conn) == expected
 
 
+def test_git_is_asked_only_where_there_may_be_a_repository(tmp_path, monkeypatch):
+    """On macOS, git reading a plain folder in ~/Documents opens a permission dialog."""
+    asked = []
+    monkeypatch.setattr(grouping, "_git", lambda path, args: asked.append(path) or (True, None))
+    plain, inside, bare = tmp_path / "plain", tmp_path / "repo" / "sub", tmp_path / "bare.git"
+    for folder in (plain, inside, bare / "objects", tmp_path / "repo" / ".git"):
+        folder.mkdir(parents=True)
+    for folder in (plain, inside, bare):
+        assert grouping.probe_path(str(folder)).exists
+    assert set(asked) == {str(inside), str(bare)}
+
+
 def test_one_bad_path_does_not_abort_the_run(conn, tmp_path, monkeypatch):
     calls = {"n": 0}
 
