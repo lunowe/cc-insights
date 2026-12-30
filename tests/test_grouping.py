@@ -669,11 +669,14 @@ def test_git_is_asked_only_where_there_may_be_a_repository(tmp_path, monkeypatch
     asked = []
     monkeypatch.setattr(grouping, "_git", lambda path, args: asked.append(path) or (True, None))
     plain, inside, bare = tmp_path / "plain", tmp_path / "repo" / "sub", tmp_path / "bare.git"
-    for folder in (plain, inside, bare / "objects", tmp_path / "repo" / ".git"):
+    for folder in (plain / "objects", inside, bare / "objects", tmp_path / "repo" / ".git"):
         folder.mkdir(parents=True)
-    for folder in (plain, inside, bare):
+    (bare / "HEAD").touch()
+    link = tmp_path / "link"
+    link.symlink_to(inside)
+    for folder in (plain, inside, bare, link):
         assert grouping.probe_path(str(folder)).exists
-    assert set(asked) == {str(inside), str(bare)}
+    assert set(asked) == {str(inside), str(bare), str(link)}
 
 
 def test_one_bad_path_does_not_abort_the_run(conn, tmp_path, monkeypatch):

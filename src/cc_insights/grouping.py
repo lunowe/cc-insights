@@ -274,8 +274,8 @@ def _maybe_repo(root_path: str) -> bool:
     job must not do that for folders that are no repository. Looking whether a
     name exists needs no permission.
     """
-    folder = Path(root_path)
-    return os.path.exists(folder / "objects") or any(
+    folder = Path(os.path.realpath(root_path))   # as git sees it, through a symlink
+    return all(os.path.exists(folder / name) for name in ("HEAD", "objects")) or any(
         os.path.exists(d / ".git") for d in (folder, *folder.parents)
     )
 
