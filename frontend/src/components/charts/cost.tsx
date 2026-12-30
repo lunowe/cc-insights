@@ -298,9 +298,16 @@ export function CostChart({
       title="Where the list price goes"
       description={
         <>
-          What the traffic in view would have cost at published API rates —{" "}
-          <span className="num">{money(cost.total)}</span> — split by token
-          component and by model. Not a bill: a subscription charges a flat
+          What the traffic in view would have cost at published API rates
+          {cost.pricedEvents > 0 ? (
+            <>
+              {" "}
+              — <span className="num">{money(cost.total)}</span> —
+            </>
+          ) : (
+            ","
+          )}{" "}
+          split by token component and by model. Not a bill: a subscription charges a flat
           fee regardless.
           {cost.pricedEvents > 0 ? (
             <>

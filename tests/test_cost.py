@@ -19,8 +19,8 @@ import pytest
 
 from cc_insights import ccusage, cost, db, derive
 
-HOUR = 3_600_000
-T0 = 1_780_002_000_000 // HOUR * HOUR     # the top of an hour
+#: The top of a local hour, wherever the tests run.
+T0 = int(datetime.fromtimestamp(1_780_002_000).replace(minute=0).timestamp() * 1000)
 
 RATES = {"input": 1.0, "output": 10.0, "cache_read": 0.1, "cache_write": 2.0,
          "cache_write_1h": 4.0}
@@ -213,7 +213,12 @@ def test_an_update_that_cannot_price_is_not_adopted(tmp_path, monkeypatch):
     before = ccusage.current_release(tmp_path)
     monkeypatch.setattr(ccusage, "latest_release", lambda: ccusage.Release("99.0.0", {}))
     monkeypatch.setattr(ccusage, "_install", lambda release, config_dir: tmp_path / "broken")
-    with pytest.raises(ccusage.CcusageError, match="staying on"):
+    with pytest.raises(ccusage.CcusageError, match="does not work here"):
+        ccusage.update(tmp_path)
+    # Runs, but charges a one-hour cache write like a short one.
+    monkeypatch.setattr(ccusage, "_run", lambda binary, buckets, overrides: [
+        ccusage.Price(usd=1.0) for _ in buckets])
+    with pytest.raises(ccusage.CcusageError, match="every kind of token"):
         ccusage.update(tmp_path)
     assert ccusage.current_release(tmp_path) == before
 
@@ -226,8 +231,12 @@ def test_manual_rates_survive_the_move_to_ccusage(tmp_path):
     db.migrate(conn, only_through=6)
     for model, since, rate, origin in (("mine", 0, 1.0, "manual"), ("mine", 9, 2.0, "manual"),
                                        ("theirs", 0, 3.0, "litellm")):
-        conn.execute("INSERT INTO model_price (model, effective_from, input_mtok, origin,"
-                     " updated_at) VALUES (?, ?, ?, ?, 0)", (model, since, rate, origin))
+        conn.execute("INSERT INTO model_price (model, effective_from, input_mtok, output_mtok,"
+                     " origin, updated_at) VALUES (?, ?, ?, 5.0, ?, 0)",
+                     (model, since, rate, origin))
+    # Half a rate would make the other half free.
+    conn.execute("INSERT INTO model_price (model, effective_from, output_mtok, origin,"
+                 " updated_at) VALUES ('half', 0, 3.0, 'manual', 0)")
     db.migrate(conn)
     assert [(r["model"], r["input_mtok"]) for r in cost.overrides(conn)] == [("mine", 2.0)]
     conn.close()

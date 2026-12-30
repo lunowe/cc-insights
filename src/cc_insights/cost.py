@@ -181,8 +181,9 @@ def _collect(conn: sqlite3.Connection, scope: Sequence[str] | None) -> list[_Row
         # the event is the only one that can hold it.
         span_no = bisect_right(spans.get(thread, ()), e["ts"])
         # The local hour, not the UTC one: where the offset is not a whole hour
-        # a UTC hour can straddle midnight.
-        key = (thread, span_no, time.localtime(e["ts"] / 1000)[:4], model)
+        # a UTC hour can straddle midnight. The UTC day too, because that is
+        # the day ccusage picks a rate by.
+        key = (thread, span_no, time.localtime(e["ts"] / 1000)[:4], e["ts"] // _DAY_MS, model)
         row = rows.get(key)
         if row is None:
             row = rows[key] = _Row(e["session_id"], thread, e["ts"], model)

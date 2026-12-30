@@ -53,6 +53,7 @@ import collections
 import sqlite3
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Any, Literal, Mapping, Sequence
 
 from cc_insights import ccusage, db, derive
@@ -906,6 +907,11 @@ def endpoint(name: str, conn: sqlite3.Connection, f: Filters, cfg: Config) -> di
     `meta` is the odd one out: it ignores filters and needs the config, because
     `idleThresholdS` has to travel with every duration this API exports.
     """
-    if name == "meta":
-        return meta(conn, cfg)
-    return _FILTERED[name](conn, f)
+    answer = partial(meta, conn, cfg) if name == "meta" else partial(_FILTERED[name], conn, f)
+    # One read snapshot, so a pricing run that commits between two queries of
+    # an answer cannot make its total and its breakdown disagree.
+    conn.execute("BEGIN")
+    try:
+        return answer()
+    finally:
+        conn.execute("ROLLBACK")

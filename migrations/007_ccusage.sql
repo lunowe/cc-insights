@@ -10,12 +10,12 @@
 
 -- A rate a person set because the catalogs lack a model or their contract
 -- differs. Handed to ccusage as a pricing override. US dollars per million
--- tokens, because ccusage prices in dollars. NULL leaves that
--- component to ccusage.
+-- tokens, because ccusage prices in dollars. A NULL cache rate follows
+-- ccusage's default for the model's family.
 CREATE TABLE price_override (
     model               TEXT PRIMARY KEY,
-    input_mtok          REAL,
-    output_mtok         REAL,
+    input_mtok          REAL NOT NULL,
+    output_mtok         REAL NOT NULL,
     cache_read_mtok     REAL,
     cache_write_mtok    REAL,
     cache_write_1h_mtok REAL,
@@ -24,6 +24,8 @@ CREATE TABLE price_override (
 );
 
 -- ccusage has no dated overrides, so the newest manual rate per model stays.
+-- One without both an input and an output rate is left behind: ccusage would
+-- charge nothing for the missing half, and unknown must not look free.
 INSERT INTO price_override
     (model, input_mtok, output_mtok, cache_read_mtok, cache_write_mtok,
      cache_write_1h_mtok, note, updated_at)
@@ -31,6 +33,7 @@ SELECT p.model, p.input_mtok, p.output_mtok, p.cache_read_mtok, p.cache_write_mt
        p.cache_write_1h_mtok, p.note, p.updated_at
 FROM model_price p
 WHERE p.origin = 'manual' AND p.currency = 'USD'
+  AND p.input_mtok IS NOT NULL AND p.output_mtok IS NOT NULL
   AND p.effective_from = (SELECT max(q.effective_from) FROM model_price q
                           WHERE q.model = p.model AND q.origin = 'manual'
                             AND q.currency = 'USD');

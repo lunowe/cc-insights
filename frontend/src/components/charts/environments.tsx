@@ -105,6 +105,11 @@ export function EnvironmentsChart({
 
   const weeks = useMemo(() => byWeek(hosts.days, metric), [hosts.days, metric])
   const totalMs = hosts.hosts.reduce((n, h) => n + h.activeMs, 0)
+  // Nothing priced is not the same as nothing spent.
+  const priceOf = (h: (typeof hosts.hosts)[number]) =>
+    costUnavailable || (h.tokens > 0 && h.unpricedTokens >= h.tokens)
+      ? "—"
+      : formatCost(h.cost, currency)
   const totalCost = hosts.hosts.reduce((n, h) => n + h.cost, 0)
   const show = (v: number) =>
     metric === "hours"
@@ -134,7 +139,7 @@ export function EnvironmentsChart({
     rows: hosts.hosts.map((h) => ({
       name: h.hostname,
       hours: `${formatHours(h.activeMs)} h`,
-      cost: costUnavailable ? "—" : formatCost(h.cost, currency),
+      cost: priceOf(h),
       tokens: costUnavailable ? "—" : formatCompact(h.tokens),
       unpriced: costUnavailable ? "—" : formatCompact(h.unpricedTokens),
       sessions: formatCount(h.sessions),
@@ -207,7 +212,7 @@ export function EnvironmentsChart({
                 />
                 <Figure
                   label="List price"
-                  value={costUnavailable ? "—" : formatCost(h.cost, currency)}
+                  value={priceOf(h)}
                   sub={
                     costUnavailable ? null : formatPercent(h.cost, totalCost)
                   }

@@ -1154,3 +1154,20 @@ def test_usage_no_pricing_run_has_reached_is_reported_not_hidden(small):
     assert [u["reason"] for u in c["unpriced"]] == ["not_yet"]
     host = metrics.hosts(conn)["hosts"][0]
     assert host["tokens"] == host["unpricedTokens"] == before
+
+
+def test_a_pricing_run_cannot_land_inside_one_answer(small, monkeypatch):
+    """The total and the breakdown must come from the same costs."""
+    conn, cfg = small
+    other = db.connect(cfg.db_path)
+    real = metrics._cost_total
+
+    def reprice_first(*args):
+        other.execute("DELETE FROM usage_cost")
+        return real(*args)
+
+    monkeypatch.setattr(metrics, "_cost_total", reprice_first)
+    c = metrics.endpoint("cost", conn, Filters(), cfg)
+    other.close()
+    assert c["total"] > 0
+    assert sum(m["cost"] for m in c["byModel"]) == pytest.approx(c["total"])

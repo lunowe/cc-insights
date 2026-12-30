@@ -214,18 +214,21 @@ def update(config_dir: Path) -> tuple[Release, Release]:
     before, latest = current_release(config_dir), latest_release()
     if latest.order <= before.order:
         return before, before
-    # One of every kind of token, so `_match` notices a changed reading of any.
-    sample = Bucket("claude-opus-4-8", [Request(
-        ts=1_790_000_000_000, input=10, output=20, cache_read=30, cache_write=40,
-        cache_write_1h=5)])
+    # One sample per kind of token. Each has to cost something, and a one-hour
+    # cache write more than a short one: that detail changes no token count, so
+    # `_match` cannot see it go missing.
+    model, n = "claude-opus-4-8", 1_000
+    samples = [Bucket(model, [Request(ts=1_790_000_000_000, **kind)]) for kind in (
+        {"input": n}, {"output": n}, {"cache_read": n},
+        {"cache_write": n, "cache_write_1h": 0}, {"cache_write": n, "cache_write_1h": n})]
     try:
-        works = _run(_install(latest, config_dir), [sample], {})[0].known
+        prices = _run(_install(latest, config_dir), samples, {})
     except CcusageError as exc:
         raise CcusageError(f"staying on ccusage {before.version}: {latest.version} "
                            f"does not work here: {exc}") from exc
-    if not works:
+    if not all(p.known and p.usd > 0 for p in prices) or prices[-1].usd <= prices[-2].usd:
         raise CcusageError(f"staying on ccusage {before.version}: {latest.version} "
-                           f"has no price for {sample.model}")
+                           f"does not price every kind of token for {model}")
     (config_dir / "ccusage" / "release.json").write_text(latest.dump())
     return before, latest
 

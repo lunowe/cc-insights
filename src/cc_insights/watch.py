@@ -266,7 +266,7 @@ def watch(
     _report(cycle, live, on_cycle)
     worked += bool(cycle.did_work)
     cycles += 1
-    behind, tried = not cycle.priced, time.monotonic()
+    behind, broke, tried = not cycle.priced, False, time.monotonic()
 
     while max_cycles is None or cycles < max_cycles:
         # Waiting on the stop event rather than sleeping is what makes Ctrl-C
@@ -285,14 +285,18 @@ def watch(
 
         try:
             cycle = run_cycle(conn, config, changed_files=len(changed), sources=sources,
-                              reprice=behind)
-            behind, tried = not cycle.priced, time.monotonic()
+                              full=broke, reprice=behind)
+            behind, broke = not cycle.priced, False
         except Exception as exc:
             # A database locked by another writer, a disk full, a bug: report
             # it and keep watching. Exiting here is how a watcher is quietly
             # not running when someone needs it.
             log.warning("watch cycle failed: %r", exc)
             cycle = Cycle(at=db.now_ms(), changed_files=len(changed), errors=[repr(exc)])
+            # Its events may be stored without spans or costs, and the files
+            # they came from may never change again.
+            behind = broke = True
+        tried = time.monotonic()
         _report(cycle, live, on_cycle)
         worked += bool(cycle.did_work)
 
