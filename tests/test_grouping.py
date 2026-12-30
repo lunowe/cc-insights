@@ -785,6 +785,27 @@ def cli_db(tmp_path, monkeypatch):
         conn.close()
 
 
+def test_cli_derive_groups_paths_and_leaves_a_pin_made_meanwhile(cli_db, capsys, monkeypatch):
+    conn, run = cli_db
+    add_project(conn, "/w/repo", remote="https://github.com/o/repo.git")
+    add_project(conn, "/w/repo/.claude/worktrees/gone")
+    mine = add_project(conn, "/w/mine", remote="https://github.com/o/repo.git")
+
+    def pinned_meanwhile(path):
+        if path == "/w/mine":
+            grouping.pin_projects(conn, [mine], grouping.group_for_name(conn, "Mine")[0])
+        return grouping.Probe(exists=False)
+
+    monkeypatch.setattr(grouping, "probe_path", pinned_meanwhile)
+    # What the background job runs. Nobody asks for the groups.
+    assert run("derive", "--no-cost") == 0
+    expected = {"/w/repo": "repo", "/w/repo/.claude/worktrees/gone": "repo", "/w/mine": "Mine"}
+    assert group_names(conn) == expected
+    capsys.readouterr()
+    assert run("derive", "--no-cost") == 0
+    assert group_names(conn) == expected and "regrouped" not in capsys.readouterr().out
+
+
 def test_cli_group_auto_then_list(cli_db, capsys):
     conn, run = cli_db
     a = add_project(conn, "/w/repo", remote="https://github.com/o/repo.git")

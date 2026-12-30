@@ -372,6 +372,9 @@ def load_probes(conn: sqlite3.Connection, host_id: str | None) -> dict[str, sqli
       answer is a perfectly good stand-in when we have none -- and it is what
       lets rule 1 group a project this machine has never checked out.
 
+    "Not here, and never was" is no answer. Every machine records it for every
+    path it does not have, so it must not hide what another machine knows.
+
     Ordering avoids a bare `detected_at DESC`: SQLite sorts NULLs first under
     DESC and PostgreSQL sorts them last, so the coalesce is what keeps the two
     engines agreeing. Ties break on host_id so the answer never depends on row
@@ -384,13 +387,18 @@ def load_probes(conn: sqlite3.Connection, host_id: str | None) -> dict[str, sqli
            ORDER BY coalesce(detected_at, 0) DESC, host_id ASC"""
     ).fetchall()
 
+    def knows(row: sqlite3.Row) -> bool:
+        return bool(row["path_exists"] or row["git_remote"] or row["git_common_dir"])
+
     best: dict[str, sqlite3.Row] = {}
     for r in rows:
         pid = r["project_id"]
         current = best.get(pid)
-        if current is None:
-            best[pid] = r
-        elif r["host_id"] == host_id and current["host_id"] != host_id:
+        if (
+            current is None
+            or (knows(r) and not knows(current))
+            or (knows(r) and r["host_id"] == host_id)
+        ):
             best[pid] = r
     return best
 
@@ -822,6 +830,26 @@ _GROUP_META = ("remote_url", "forge", "owner", "repo", "web_url")
 
 
 def _apply(conn: sqlite3.Connection, projects: list[Project], result: GroupingResult) -> None:
+    """Write the plan in one transaction.
+
+    The background job runs this every 15 minutes, so a `cci group` command or
+    a second job can be writing too. Without the lock, one could sweep up a
+    group the other has just made and not filled yet.
+    """
+    owns_txn = not conn.in_transaction
+    if owns_txn:
+        conn.execute("BEGIN IMMEDIATE")
+    try:
+        _write_plan(conn, projects, result)
+    except BaseException:
+        if owns_txn:
+            conn.execute("ROLLBACK")
+        raise
+    if owns_txn:
+        conn.execute("COMMIT")
+
+
+def _write_plan(conn: sqlite3.Connection, projects: list[Project], result: GroupingResult) -> None:
     ts = now_ms()
 
     # 1. Groups first: project.group_id is a foreign key into this table.
@@ -860,8 +888,11 @@ def _apply(conn: sqlite3.Connection, projects: list[Project], result: GroupingRe
             continue
         if p.pinned:
             raise AssertionError(f"refusing to move pinned project {p.root_path}")
+        # Probing takes seconds, and someone may have pinned the row since it was
+        # read. Their answer is final, so it is checked again here.
         conn.execute(
-            "UPDATE project SET group_id = ? WHERE project_id = ?", (target, p.project_id)
+            "UPDATE project SET group_id = ? WHERE project_id = ? AND group_pinned = 0",
+            (target, p.project_id),
         )
 
     # 3. Sweep up automatic groups nobody is in any more. Manual groups survive

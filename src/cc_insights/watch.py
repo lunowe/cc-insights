@@ -46,7 +46,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol, Sequence
 
-from cc_insights import ccusage, cost as cost_mod, db, derive, ingest
+from cc_insights import ccusage, cost as cost_mod, db, derive, grouping, ingest
 from cc_insights.config import Config
 from cc_insights.live import HEARTBEAT_S, LiveState
 
@@ -190,7 +190,7 @@ def run_cycle(
     full: bool = False,
     reprice: bool = False,
 ) -> Cycle:
-    """Ingest, derive and price once. Never raises for a bad log file.
+    """Ingest, derive, group and price once. Never raises for a bad log file.
 
     `full=True` re-derives and re-prices the whole database, which is what a
     first pass after a schema or price change needs. Otherwise both are scoped
@@ -208,6 +208,10 @@ def run_cycle(
     scope = None if full else sorted(stats.session_ids)
     if full or scope:
         derive.derive(conn, idle_threshold_s=config.idle_threshold_s, session_ids=scope)
+    # Asking git about every path takes seconds on a large history, so a cycle
+    # does it only when a new path showed up.
+    if full or stats.projects_written:
+        grouping.detect(conn, host_id=config.host_id)
     if full or scope or reprice:
         try:
             cost_mod.derive_costs(conn, config.config_dir, session_ids=None if reprice else scope)

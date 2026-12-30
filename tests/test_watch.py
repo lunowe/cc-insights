@@ -212,6 +212,25 @@ def test_a_bad_log_file_is_counted_not_raised(corpus):
     assert cycle.events_inserted == 2 and cycle.errors == []
 
 
+def test_a_new_path_is_grouped_and_a_known_one_is_not_probed_again(corpus, monkeypatch):
+    conn, cfg, logs = corpus
+    probed = []
+    monkeypatch.setattr(watch.grouping, "probe_path",
+                        lambda path: probed.append(path) or watch.grouping.Probe(exists=False))
+    watch.run_cycle(conn, cfg, full=True)
+    (logs / "s2.jsonl").write_text(
+        line("s2", "u9", "2026-05-11T10:00:00.000Z")
+        .replace("/code/demo", "/code/demo/.claude/worktrees/x"))
+    watch.run_cycle(conn, cfg)
+    assert [r[0] for r in conn.execute(
+        "SELECT g.name FROM project p JOIN project_group g USING (group_id)")] == ["demo", "demo"]
+    probed.clear()
+    with (logs / "s2.jsonl").open("a") as f:
+        f.write(line("s2", "u10", "2026-05-11T10:01:00.000Z")
+                .replace("/code/demo", "/code/demo/.claude/worktrees/x"))
+    assert watch.run_cycle(conn, cfg).did_work and probed == []
+
+
 def test_totals_are_the_whole_database(corpus):
     conn, cfg, _ = corpus
     watch.run_cycle(conn, cfg, full=True)
