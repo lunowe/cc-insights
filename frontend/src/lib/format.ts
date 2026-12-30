@@ -6,6 +6,9 @@ export const SOURCE_LABEL: Record<Source, string> = {
   opencode: "opencode",
 }
 
+/** `MacBookAir.local` → `MacBookAir`: every Mac has the suffix, so it says nothing. */
+export const hostLabel = (hostname: string) => hostname.replace(/\.local$/, "")
+
 const HOUR = 3_600_000
 const MINUTE = 60_000
 

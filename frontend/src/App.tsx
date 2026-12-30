@@ -123,7 +123,7 @@ function Footer({
           {meta ? (
             <>
               {" "}
-              Captured on{" "}
+              Read on{" "}
               <span className="num">{meta.hostname}</span>,{" "}
               <span className="num">{formatDateTime(meta.generatedAt)}</span>.
             </>
@@ -136,29 +136,21 @@ function Footer({
           </span>
           : tokens × published API rates. It is not a bill — a subscription
           charges a flat fee however many tokens run through it — and tokens
-          with no rate on file are left out as unknown, not free.
-          {meta?.pricing.catalog.repo ? (
+          with no known price are left out as unknown, not free.
+          {meta ? (
             <>
               {" "}
-              Rates from{" "}
-              <span className="num">{meta.pricing.catalog.repo}</span>
-              {meta.pricing.catalog.commit ? (
-                <>
-                  {" "}
-                  @{" "}
-                  <span className="num">
-                    {meta.pricing.catalog.commit.slice(0, 7)}
-                  </span>
-                </>
-              ) : null}
-              {meta.pricing.catalog.fetched_at ? (
-                <>
-                  , fetched{" "}
-                  <span className="num">
-                    {formatDateTime(Date.parse(meta.pricing.catalog.fetched_at))}
-                  </span>
-                </>
-              ) : null}
+              Priced by{" "}
+              <a
+                href={meta.pricing.engine.url}
+                className="underline underline-offset-2 hover:text-foreground"
+              >
+                {meta.pricing.engine.name}
+              </a>{" "}
+              <span className="num">{meta.pricing.engine.version}</span>
+              {meta.pricing.estimatedModels.length > 0
+                ? `, which used the closest paid listing for ${meta.pricing.estimatedModels.join(", ")}`
+                : ""}
               .
             </>
           ) : null}

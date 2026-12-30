@@ -28,7 +28,7 @@
     "codex": 3087000,
     "claude_code": 3076000
    },
-   "cost": 6.583301
+   "cost": 6.178621
   },
   {
    "date": "2026-03-05",
@@ -38,7 +38,7 @@
     "claude_code": 2568000,
     "codex": 5521000
    },
-   "cost": 6.626365
+   "cost": 6.4332
   },
   {
    "date": "2026-03-06",
@@ -47,7 +47,7 @@
    "bySource": {
     "codex": 3342000
    },
-   "cost": 3.058017
+   "cost": 2.533425
   },
   {
    "date": "2026-03-07",
@@ -71,7 +71,7 @@
     "claude_code": 4411000,
     "codex": 4040000
    },
-   "cost": 16.928885
+   "cost": 16.385586
   },
   {
    "date": "2026-03-10",
@@ -81,7 +81,7 @@
     "codex": 1710000,
     "claude_code": 1540000
    },
-   "cost": 2.735729
+   "cost": 2.502444
   },
   {
    "date": "2026-03-11",
@@ -91,7 +91,7 @@
     "codex": 1179000,
     "claude_code": 801000
    },
-   "cost": 1.385234
+   "cost": 1.18219
   },
   {
    "date": "2026-03-12",
@@ -125,7 +125,7 @@
     "claude_code": 2688000,
     "codex": 3564000
    },
-   "cost": 10.664495
+   "cost": 10.291709
   },
   {
    "date": "2026-03-16",
@@ -135,7 +135,7 @@
     "claude_code": 2965000,
     "codex": 4534000
    },
-   "cost": 8.718584
+   "cost": 7.436517
   },
   {
    "date": "2026-03-17",
@@ -145,7 +145,7 @@
     "codex": 1026000,
     "claude_code": 1051000
    },
-   "cost": 1.685773
+   "cost": 1.429093
   },
   {
    "date": "2026-03-18",
@@ -155,7 +155,7 @@
     "claude_code": 4443000,
     "codex": 2597000
    },
-   "cost": 18.051822
+   "cost": 17.366726
   },
   {
    "date": "2026-03-19",
@@ -165,7 +165,7 @@
     "claude_code": 3473000,
     "codex": 8351000
    },
-   "cost": 8.090812
+   "cost": 7.470773
   },
   {
    "date": "2026-03-20",
@@ -175,7 +175,7 @@
     "codex": 4406000,
     "claude_code": 2188000
    },
-   "cost": 11.227198
+   "cost": 10.517289
   },
   {
    "date": "2026-03-21",
@@ -208,7 +208,7 @@
     "claude_code": 2382000,
     "codex": 2808000
    },
-   "cost": 7.964311
+   "cost": 7.356722
   },
   {
    "date": "2026-03-25",
@@ -236,7 +236,7 @@
     "codex": 1782000,
     "claude_code": 3757000
    },
-   "cost": 10.385721
+   "cost": 10.126069
   },
   {
    "date": "2026-03-28",
@@ -253,7 +253,7 @@
     "codex": 850000,
     "claude_code": 508000
    },
-   "cost": 1.798741
+   "cost": 1.641949
   },
   {
    "date": "2026-03-30",
@@ -270,7 +270,7 @@
     "codex": 3123000,
     "claude_code": 3612000
    },
-   "cost": 14.08461
+   "cost": 13.841766
   },
   {
    "date": "2026-04-01",
@@ -383,7 +383,7 @@
    "bySource": {
     "codex": 5394000
    },
-   "cost": 2.674074
+   "cost": 2.372585
   },
   {
    "date": "2026-04-14",
@@ -409,7 +409,7 @@
    "bySource": {
     "codex": 710000
    },
-   "cost": 0.501432
+   "cost": 0.403085
   },
   {
    "date": "2026-04-17",
@@ -432,7 +432,7 @@
    "bySource": {
     "codex": 3053000
    },
-   "cost": 2.300314
+   "cost": 1.933285
   },
   {
    "date": "2026-04-20",
@@ -442,7 +442,7 @@
     "codex": 10025000,
     "claude_code": 1726000
    },
-   "cost": 12.706275
+   "cost": 11.69746
   },
   {
    "date": "2026-04-21",
@@ -470,7 +470,7 @@
     "claude_code": 4305000,
     "codex": 2876000
    },
-   "cost": 5.530243
+   "cost": 5.137709
   },
   {
    "date": "2026-04-24",
@@ -542,7 +542,7 @@
     "claude_code": 1820000,
     "codex": 3933000
    },
-   "cost": 8.460337
+   "cost": 7.931718
   },
   {
    "date": "2026-05-02",
@@ -566,7 +566,7 @@
     "claude_code": 922000,
     "codex": 3232000
    },
-   "cost": 4.836625
+   "cost": 4.4819
   },
   {
    "date": "2026-05-05",
@@ -604,7 +604,7 @@
     "claude_code": 2824000,
     "codex": 4452000
    },
-   "cost": 5.840475
+   "cost": 5.039887
   },
   {
    "date": "2026-05-09",
@@ -639,7 +639,7 @@
     "claude_code": 1951000,
     "codex": 2265000
    },
-   "cost": 4.190403
+   "cost": 3.74466
   },
   {
    "date": "2026-05-13",
@@ -780,7 +780,7 @@
     "codex": 4995000,
     "claude_code": 2269000
    },
-   "cost": 6.513348
+   "cost": 5.8592
   },
   {
    "date": "2026-05-29",
@@ -789,7 +789,7 @@
    "bySource": {
     "codex": 4317000
    },
-   "cost": 2.556508
+   "cost": 2.016516
   },
   {
    "date": "2026-05-30",
@@ -866,22 +866,23 @@
   },
   {
    "date": "2026-06-08",
-   "activeMs": 7227000,
-   "wallMs": 5255000,
+   "activeMs": 17178000,
+   "wallMs": 11683000,
    "bySource": {
-    "claude_code": 7227000
+    "claude_code": 12489000,
+    "codex": 4689000
    },
-   "cost": 14.176789
+   "cost": 29.390406
   },
   {
    "date": "2026-06-09",
-   "activeMs": 4167000,
-   "wallMs": 3553000,
+   "activeMs": 6000000,
+   "wallMs": 5386000,
    "bySource": {
-    "claude_code": 3864000,
-    "codex": 303000
+    "claude_code": 4115000,
+    "codex": 1885000
    },
-   "cost": 13.109827
+   "cost": 14.506577
   },
   {
    "date": "2026-06-10",
@@ -890,41 +891,46 @@
    "bySource": {
     "codex": 2911000
    },
-   "cost": 2.006194
+   "cost": 1.750334
   },
   {
    "date": "2026-06-11",
-   "activeMs": 2843000,
-   "wallMs": 2636000,
+   "activeMs": 14111000,
+   "wallMs": 11294000,
    "bySource": {
-    "claude_code": 2843000
+    "claude_code": 10442000,
+    "codex": 3669000
    },
-   "cost": 8.436842
+   "cost": 32.932692
   },
   {
    "date": "2026-06-12",
-   "activeMs": 4915000,
-   "wallMs": 4714000,
+   "activeMs": 8407000,
+   "wallMs": 7527000,
    "bySource": {
-    "claude_code": 4915000
+    "claude_code": 6152000,
+    "codex": 2255000
    },
-   "cost": 6.64709
+   "cost": 9.198831
   },
   {
    "date": "2026-06-13",
-   "activeMs": 1645000,
-   "wallMs": 1490000,
+   "activeMs": 4210000,
+   "wallMs": 2616000,
    "bySource": {
-    "claude_code": 1645000
+    "claude_code": 1749000,
+    "codex": 2461000
    },
-   "cost": 2.58786
+   "cost": 4.017977
   },
   {
    "date": "2026-06-14",
-   "activeMs": 0,
-   "wallMs": 0,
-   "bySource": {},
-   "cost": 0.0
+   "activeMs": 2607000,
+   "wallMs": 2607000,
+   "bySource": {
+    "codex": 2607000
+   },
+   "cost": 2.39492
   },
   {
    "date": "2026-06-15",
@@ -937,48 +943,52 @@
   },
   {
    "date": "2026-06-16",
-   "activeMs": 7645000,
-   "wallMs": 6236000,
+   "activeMs": 19625000,
+   "wallMs": 14005000,
    "bySource": {
-    "claude_code": 6292000,
-    "codex": 1353000
+    "claude_code": 11574000,
+    "codex": 8051000
    },
-   "cost": 14.420084
+   "cost": 29.738283
   },
   {
    "date": "2026-06-17",
-   "activeMs": 5935000,
-   "wallMs": 5216000,
+   "activeMs": 10866000,
+   "wallMs": 8317000,
    "bySource": {
-    "claude_code": 3453000,
-    "codex": 2482000
+    "claude_code": 7187000,
+    "codex": 3679000
    },
-   "cost": 7.095185
+   "cost": 17.689162
   },
   {
    "date": "2026-06-18",
-   "activeMs": 2192000,
-   "wallMs": 1841000,
+   "activeMs": 8259000,
+   "wallMs": 5546000,
    "bySource": {
-    "claude_code": 2192000
+    "codex": 4887000,
+    "claude_code": 3372000
    },
-   "cost": 5.494476
+   "cost": 9.692794
   },
   {
    "date": "2026-06-19",
-   "activeMs": 1354000,
-   "wallMs": 1354000,
+   "activeMs": 3572000,
+   "wallMs": 3572000,
    "bySource": {
+    "codex": 2218000,
     "claude_code": 1354000
    },
-   "cost": 2.979976
+   "cost": 4.550404
   },
   {
    "date": "2026-06-20",
-   "activeMs": 0,
-   "wallMs": 0,
-   "bySource": {},
-   "cost": 0.0
+   "activeMs": 3271000,
+   "wallMs": 2580000,
+   "bySource": {
+    "claude_code": 3271000
+   },
+   "cost": 5.886613
   },
   {
    "date": "2026-06-21",
@@ -998,46 +1008,52 @@
   },
   {
    "date": "2026-06-23",
-   "activeMs": 0,
-   "wallMs": 0,
-   "bySource": {},
-   "cost": 0.0
+   "activeMs": 6166000,
+   "wallMs": 4735000,
+   "bySource": {
+    "codex": 3320000,
+    "claude_code": 2846000
+   },
+   "cost": 12.379877
   },
   {
    "date": "2026-06-24",
-   "activeMs": 5200000,
-   "wallMs": 3356000,
+   "activeMs": 8835000,
+   "wallMs": 6351000,
    "bySource": {
-    "claude_code": 3202000,
-    "codex": 1998000
+    "claude_code": 4294000,
+    "codex": 4541000
    },
-   "cost": 4.669126
+   "cost": 7.706627
   },
   {
    "date": "2026-06-25",
-   "activeMs": 4706000,
-   "wallMs": 4351000,
+   "activeMs": 10418000,
+   "wallMs": 8227000,
    "bySource": {
-    "codex": 1169000,
-    "claude_code": 3537000
+    "claude_code": 8208000,
+    "codex": 2210000
    },
-   "cost": 7.825774
+   "cost": 24.343964
   },
   {
    "date": "2026-06-26",
-   "activeMs": 1495000,
-   "wallMs": 1325000,
+   "activeMs": 5054000,
+   "wallMs": 3859000,
    "bySource": {
-    "claude_code": 1495000
+    "codex": 351000,
+    "claude_code": 4703000
    },
-   "cost": 1.259822
+   "cost": 11.40738
   },
   {
    "date": "2026-06-27",
-   "activeMs": 0,
-   "wallMs": 0,
-   "bySource": {},
-   "cost": 0.0
+   "activeMs": 2972000,
+   "wallMs": 2309000,
+   "bySource": {
+    "codex": 2972000
+   },
+   "cost": 2.010496
   },
   {
    "date": "2026-06-28",
@@ -1048,48 +1064,52 @@
   },
   {
    "date": "2026-06-29",
-   "activeMs": 6156000,
-   "wallMs": 4765000,
+   "activeMs": 8103000,
+   "wallMs": 6306000,
    "bySource": {
-    "claude_code": 3208000,
+    "claude_code": 5155000,
     "codex": 2948000
    },
-   "cost": 4.006638
+   "cost": 7.533782
   },
   {
    "date": "2026-06-30",
-   "activeMs": 0,
-   "wallMs": 0,
-   "bySource": {},
-   "cost": 0.0
+   "activeMs": 7783000,
+   "wallMs": 6112000,
+   "bySource": {
+    "codex": 3660000,
+    "claude_code": 4123000
+   },
+   "cost": 12.197989
   },
   {
    "date": "2026-07-01",
-   "activeMs": 1076000,
-   "wallMs": 912000,
+   "activeMs": 6035000,
+   "wallMs": 5113000,
    "bySource": {
-    "claude_code": 1076000
+    "claude_code": 6035000
    },
-   "cost": 2.842148
+   "cost": 13.518002
   },
   {
    "date": "2026-07-02",
-   "activeMs": 2924000,
-   "wallMs": 2491000,
+   "activeMs": 12771000,
+   "wallMs": 10618000,
    "bySource": {
-    "claude_code": 2334000,
-    "codex": 590000
+    "claude_code": 8179000,
+    "codex": 4592000
    },
-   "cost": 6.091867
+   "cost": 21.878485
   },
   {
    "date": "2026-07-03",
-   "activeMs": 2809000,
-   "wallMs": 2682000,
+   "activeMs": 16615000,
+   "wallMs": 12463000,
    "bySource": {
-    "claude_code": 2809000
+    "claude_code": 11738000,
+    "codex": 4877000
    },
-   "cost": 9.321577
+   "cost": 31.754549
   },
   {
    "date": "2026-07-04",
@@ -1109,47 +1129,52 @@
   },
   {
    "date": "2026-07-06",
-   "activeMs": 6367000,
-   "wallMs": 4859000,
+   "activeMs": 12866000,
+   "wallMs": 9341000,
    "bySource": {
-    "claude_code": 4167000,
-    "codex": 2200000
+    "claude_code": 5941000,
+    "codex": 6925000
    },
-   "cost": 14.807474
+   "cost": 17.17993
   },
   {
    "date": "2026-07-07",
-   "activeMs": 1161000,
-   "wallMs": 1161000,
+   "activeMs": 3441000,
+   "wallMs": 3320000,
    "bySource": {
-    "claude_code": 1161000
+    "claude_code": 3441000
    },
-   "cost": 3.174087
+   "cost": 6.047059
   },
   {
    "date": "2026-07-08",
-   "activeMs": 1950000,
-   "wallMs": 1678000,
+   "activeMs": 7429000,
+   "wallMs": 6447000,
    "bySource": {
-    "claude_code": 1950000
+    "claude_code": 3762000,
+    "codex": 3667000
    },
-   "cost": 4.806374
+   "cost": 13.430046
   },
   {
    "date": "2026-07-09",
-   "activeMs": 0,
-   "wallMs": 0,
-   "bySource": {},
-   "cost": 0.0
+   "activeMs": 3400000,
+   "wallMs": 3022000,
+   "bySource": {
+    "claude_code": 1558000,
+    "codex": 1842000
+   },
+   "cost": 4.242498
   },
   {
    "date": "2026-07-10",
-   "activeMs": 1450000,
-   "wallMs": 1450000,
+   "activeMs": 3523000,
+   "wallMs": 3523000,
    "bySource": {
-    "claude_code": 1450000
+    "claude_code": 1450000,
+    "codex": 2073000
    },
-   "cost": 2.368638
+   "cost": 3.003371
   },
   {
    "date": "2026-07-11",
@@ -1169,12 +1194,12 @@
   },
   {
    "date": "2026-07-13",
-   "activeMs": 10722000,
-   "wallMs": 8403000,
+   "activeMs": 11932000,
+   "wallMs": 9344000,
    "bySource": {
-    "claude_code": 10722000
+    "claude_code": 11932000
    },
-   "cost": 21.224358
+   "cost": 24.928269
   },
   {
    "date": "2026-07-14",
@@ -1187,40 +1212,41 @@
   },
   {
    "date": "2026-07-15",
-   "activeMs": 6108000,
-   "wallMs": 5788000,
+   "activeMs": 11725000,
+   "wallMs": 8611000,
    "bySource": {
-    "codex": 4496000,
-    "claude_code": 1612000
+    "codex": 6377000,
+    "claude_code": 5348000
    },
-   "cost": 3.244595
+   "cost": 9.181049
   },
   {
    "date": "2026-07-16",
-   "activeMs": 2081000,
-   "wallMs": 1643000,
+   "activeMs": 2591000,
+   "wallMs": 2153000,
    "bySource": {
-    "claude_code": 2081000
+    "claude_code": 2591000
    },
-   "cost": 4.232537
+   "cost": 5.312575
   },
   {
    "date": "2026-07-17",
-   "activeMs": 829000,
-   "wallMs": 647000,
+   "activeMs": 4328000,
+   "wallMs": 3562000,
    "bySource": {
-    "claude_code": 829000
+    "claude_code": 3542000,
+    "codex": 786000
    },
-   "cost": 0.852198
+   "cost": 7.698043
   },
   {
    "date": "2026-07-18",
-   "activeMs": 1051000,
-   "wallMs": 964000,
+   "activeMs": 3086000,
+   "wallMs": 2918000,
    "bySource": {
-    "claude_code": 1051000
+    "claude_code": 3086000
    },
-   "cost": 2.809637
+   "cost": 8.302038
   },
   {
    "date": "2026-07-19",
@@ -1231,32 +1257,32 @@
   },
   {
    "date": "2026-07-20",
-   "activeMs": 3449000,
-   "wallMs": 3449000,
+   "activeMs": 3954000,
+   "wallMs": 3954000,
    "bySource": {
-    "codex": 3449000
+    "codex": 3954000
    },
-   "cost": 3.412586
+   "cost": 3.299706
   },
   {
    "date": "2026-07-21",
-   "activeMs": 9793000,
-   "wallMs": 6648000,
+   "activeMs": 11556000,
+   "wallMs": 8033000,
    "bySource": {
     "codex": 5736000,
-    "claude_code": 4057000
+    "claude_code": 5820000
    },
-   "cost": 15.017184
+   "cost": 18.381526
   },
   {
    "date": "2026-07-22",
-   "activeMs": 1779000,
-   "wallMs": 1586000,
+   "activeMs": 8001000,
+   "wallMs": 5684000,
    "bySource": {
-    "claude_code": 1232000,
-    "codex": 547000
+    "claude_code": 5259000,
+    "codex": 2742000
    },
-   "cost": 3.445767
+   "cost": 12.571547
   },
   {
    "date": "2026-07-23",
@@ -1266,17 +1292,17 @@
     "claude_code": 2767000,
     "codex": 5023000
    },
-   "cost": 7.14389
+   "cost": 6.19639
   },
   {
    "date": "2026-07-24",
-   "activeMs": 8708000,
-   "wallMs": 7064000,
+   "activeMs": 11335000,
+   "wallMs": 9152000,
    "bySource": {
-    "codex": 5882000,
-    "claude_code": 2826000
+    "claude_code": 3259000,
+    "codex": 8076000
    },
-   "cost": 8.991611
+   "cost": 10.393787
   },
   {
    "date": "2026-07-25",
@@ -1296,56 +1322,58 @@
   },
   {
    "date": "2026-07-27",
-   "activeMs": 1080000,
-   "wallMs": 1080000,
+   "activeMs": 1960000,
+   "wallMs": 1960000,
    "bySource": {
-    "claude_code": 1080000
+    "claude_code": 1960000
    },
-   "cost": 1.938824
+   "cost": 3.801933
   },
   {
    "date": "2026-07-28",
-   "activeMs": 2509000,
-   "wallMs": 2509000,
+   "activeMs": 6303000,
+   "wallMs": 5820000,
    "bySource": {
-    "claude_code": 2509000
+    "claude_code": 6303000
    },
-   "cost": 5.456435
+   "cost": 11.702909
   },
   {
    "date": "2026-07-29",
-   "activeMs": 1504000,
-   "wallMs": 1504000,
+   "activeMs": 2856000,
+   "wallMs": 2695000,
    "bySource": {
-    "claude_code": 1504000
+    "claude_code": 2856000
    },
-   "cost": 3.117964
+   "cost": 4.865519
   },
   {
    "date": "2026-07-30",
-   "activeMs": 5079000,
-   "wallMs": 3558000,
+   "activeMs": 5312000,
+   "wallMs": 3791000,
    "bySource": {
-    "claude_code": 5079000
+    "claude_code": 5312000
    },
-   "cost": 16.065643
+   "cost": 16.302396
   },
   {
    "date": "2026-07-31",
-   "activeMs": 10922000,
-   "wallMs": 8467000,
+   "activeMs": 16152000,
+   "wallMs": 12784000,
    "bySource": {
     "claude_code": 3366000,
-    "codex": 7556000
+    "codex": 12786000
    },
-   "cost": 11.356067
+   "cost": 14.496107
   },
   {
    "date": "2026-08-01",
-   "activeMs": 0,
-   "wallMs": 0,
-   "bySource": {},
-   "cost": 0.0
+   "activeMs": 67000,
+   "wallMs": 67000,
+   "bySource": {
+    "codex": 67000
+   },
+   "cost": 0.11627
   },
   {
    "date": "2026-08-02",
@@ -1356,59 +1384,61 @@
   },
   {
    "date": "2026-08-03",
-   "activeMs": 7569000,
-   "wallMs": 5528000,
+   "activeMs": 18885000,
+   "wallMs": 13321000,
    "bySource": {
-    "claude_code": 6075000,
-    "codex": 1494000
+    "claude_code": 10485000,
+    "codex": 8400000
    },
-   "cost": 9.550925
+   "cost": 18.41884
   },
   {
    "date": "2026-08-04",
-   "activeMs": 5214000,
-   "wallMs": 4104000,
+   "activeMs": 9269000,
+   "wallMs": 6994000,
    "bySource": {
-    "codex": 2520000,
-    "claude_code": 2694000
+    "claude_code": 6749000,
+    "codex": 2520000
    },
-   "cost": 7.537626
+   "cost": 16.316028
   },
   {
    "date": "2026-08-05",
-   "activeMs": 3895000,
-   "wallMs": 3811000,
+   "activeMs": 12863000,
+   "wallMs": 9743000,
    "bySource": {
-    "claude_code": 1580000,
+    "claude_code": 10548000,
     "codex": 2315000
    },
-   "cost": 4.521532
+   "cost": 21.40387
   },
   {
    "date": "2026-08-06",
-   "activeMs": 1544000,
-   "wallMs": 1544000,
+   "activeMs": 2961000,
+   "wallMs": 2961000,
    "bySource": {
-    "claude_code": 461000,
+    "claude_code": 1878000,
     "codex": 1083000
    },
-   "cost": 1.280001
+   "cost": 2.918124
   },
   {
    "date": "2026-08-07",
-   "activeMs": 4415000,
-   "wallMs": 4053000,
+   "activeMs": 12246000,
+   "wallMs": 10148000,
    "bySource": {
-    "claude_code": 4415000
+    "claude_code": 12246000
    },
-   "cost": 7.643831
+   "cost": 23.698065
   },
   {
    "date": "2026-08-08",
-   "activeMs": 0,
-   "wallMs": 0,
-   "bySource": {},
-   "cost": 0.0
+   "activeMs": 3157000,
+   "wallMs": 2817000,
+   "bySource": {
+    "claude_code": 3157000
+   },
+   "cost": 7.654892
   },
   {
    "date": "2026-08-09",
@@ -1425,7 +1455,7 @@
     "claude_code": 3348000,
     "codex": 2335000
    },
-   "cost": 8.24027
+   "cost": 8.044259
   },
   {
    "date": "2026-08-11",
@@ -1438,30 +1468,33 @@
   },
   {
    "date": "2026-08-12",
-   "activeMs": 0,
-   "wallMs": 0,
-   "bySource": {},
-   "cost": 0.0
+   "activeMs": 6560000,
+   "wallMs": 5046000,
+   "bySource": {
+    "codex": 6354000,
+    "claude_code": 206000
+   },
+   "cost": 2.485923
   },
   {
    "date": "2026-08-13",
-   "activeMs": 4507000,
-   "wallMs": 3499000,
+   "activeMs": 5736000,
+   "wallMs": 4728000,
    "bySource": {
     "codex": 1569000,
-    "claude_code": 2938000
+    "claude_code": 4167000
    },
-   "cost": 10.551883
+   "cost": 11.696439
   },
   {
    "date": "2026-08-14",
-   "activeMs": 3951000,
-   "wallMs": 3533000,
+   "activeMs": 4029000,
+   "wallMs": 3611000,
    "bySource": {
     "codex": 1367000,
-    "claude_code": 2584000
+    "claude_code": 2662000
    },
-   "cost": 3.252245
+   "cost": 3.292361
   },
   {
    "date": "2026-08-15",
@@ -1483,60 +1516,63 @@
   },
   {
    "date": "2026-08-17",
-   "activeMs": 6509000,
-   "wallMs": 4472000,
+   "activeMs": 13417000,
+   "wallMs": 9043000,
    "bySource": {
-    "codex": 6012000,
-    "claude_code": 497000
+    "claude_code": 7405000,
+    "codex": 6012000
    },
-   "cost": 4.90387
+   "cost": 20.784091
   },
   {
    "date": "2026-08-18",
-   "activeMs": 9719000,
-   "wallMs": 8203000,
+   "activeMs": 11368000,
+   "wallMs": 9431000,
    "bySource": {
-    "claude_code": 4075000,
+    "claude_code": 5724000,
     "codex": 5644000
    },
-   "cost": 10.30824
+   "cost": 13.11461
   },
   {
    "date": "2026-08-19",
-   "activeMs": 2012000,
-   "wallMs": 1203000,
+   "activeMs": 6188000,
+   "wallMs": 4601000,
    "bySource": {
-    "claude_code": 313000,
+    "claude_code": 4489000,
     "codex": 1699000
    },
-   "cost": 0.681061
+   "cost": 15.00846
   },
   {
    "date": "2026-08-20",
-   "activeMs": 7715000,
-   "wallMs": 5119000,
+   "activeMs": 13741000,
+   "wallMs": 9829000,
    "bySource": {
-    "claude_code": 6571000,
-    "codex": 1144000
+    "claude_code": 10209000,
+    "codex": 3532000
    },
-   "cost": 10.481858
+   "cost": 15.593646
   },
   {
    "date": "2026-08-21",
-   "activeMs": 6926000,
-   "wallMs": 5072000,
+   "activeMs": 13635000,
+   "wallMs": 10039000,
    "bySource": {
-    "claude_code": 6434000,
+    "claude_code": 13143000,
     "codex": 492000
    },
-   "cost": 13.698586
+   "cost": 32.320181
   },
   {
    "date": "2026-08-22",
-   "activeMs": 0,
-   "wallMs": 0,
-   "bySource": {},
-   "cost": 0.0
+   "activeMs": 6003000,
+   "wallMs": 5250000,
+   "bySource": {
+    "claude_code": 3146000,
+    "codex": 2857000
+   },
+   "cost": 6.251906
   },
   {
    "date": "2026-08-23",
@@ -1547,61 +1583,61 @@
   },
   {
    "date": "2026-08-24",
-   "activeMs": 4785000,
-   "wallMs": 3116000,
+   "activeMs": 11543000,
+   "wallMs": 8923000,
    "bySource": {
     "codex": 3059000,
-    "claude_code": 1726000
+    "claude_code": 8484000
    },
-   "cost": 2.569916
+   "cost": 13.329404
   },
   {
    "date": "2026-08-25",
-   "activeMs": 8927000,
-   "wallMs": 7051000,
+   "activeMs": 10679000,
+   "wallMs": 8690000,
    "bySource": {
-    "claude_code": 5272000,
+    "claude_code": 7024000,
     "codex": 3655000
    },
-   "cost": 8.47426
+   "cost": 9.201739
   },
   {
    "date": "2026-08-26",
-   "activeMs": 1621000,
-   "wallMs": 1621000,
+   "activeMs": 3056000,
+   "wallMs": 3056000,
    "bySource": {
-    "claude_code": 1621000
+    "claude_code": 3056000
    },
-   "cost": 2.332483
+   "cost": 5.992993
   },
   {
    "date": "2026-08-27",
-   "activeMs": 7971000,
-   "wallMs": 6321000,
+   "activeMs": 10194000,
+   "wallMs": 8006000,
    "bySource": {
     "codex": 3674000,
-    "claude_code": 4297000
+    "claude_code": 6520000
    },
-   "cost": 16.479844
+   "cost": 22.068466
   },
   {
    "date": "2026-08-28",
-   "activeMs": 7102000,
-   "wallMs": 5986000,
+   "activeMs": 13605000,
+   "wallMs": 9867000,
    "bySource": {
-    "claude_code": 4795000,
+    "claude_code": 11298000,
     "codex": 2307000
    },
-   "cost": 10.701802
+   "cost": 24.666207
   },
   {
    "date": "2026-08-29",
-   "activeMs": 2542000,
-   "wallMs": 1883000,
+   "activeMs": 3023000,
+   "wallMs": 2364000,
    "bySource": {
-    "claude_code": 2542000
+    "claude_code": 3023000
    },
-   "cost": 7.106738
+   "cost": 8.141477
   },
   {
    "date": "2026-08-30",
@@ -1612,49 +1648,53 @@
   },
   {
    "date": "2026-08-31",
-   "activeMs": 437000,
-   "wallMs": 437000,
+   "activeMs": 1697000,
+   "wallMs": 1697000,
    "bySource": {
+    "codex": 1260000,
     "claude_code": 437000
    },
-   "cost": 0.701063
+   "cost": 1.098722
   },
   {
    "date": "2026-09-01",
-   "activeMs": 4283000,
-   "wallMs": 3626000,
+   "activeMs": 9147000,
+   "wallMs": 6298000,
    "bySource": {
-    "claude_code": 2672000,
-    "codex": 1611000
+    "claude_code": 3428000,
+    "codex": 5719000
    },
-   "cost": 6.503141
+   "cost": 9.747769
   },
   {
    "date": "2026-09-02",
-   "activeMs": 2323000,
-   "wallMs": 2323000,
+   "activeMs": 7219000,
+   "wallMs": 6763000,
    "bySource": {
-    "claude_code": 2323000
+    "claude_code": 2323000,
+    "codex": 4896000
    },
-   "cost": 5.64911
+   "cost": 8.100818
   },
   {
    "date": "2026-09-03",
-   "activeMs": 1887000,
-   "wallMs": 1630000,
+   "activeMs": 10049000,
+   "wallMs": 8999000,
    "bySource": {
-    "codex": 1887000
+    "codex": 5779000,
+    "claude_code": 4270000
    },
-   "cost": 0.573195
+   "cost": 12.458319
   },
   {
    "date": "2026-09-04",
-   "activeMs": 1354000,
-   "wallMs": 1232000,
+   "activeMs": 6488000,
+   "wallMs": 5269000,
    "bySource": {
-    "claude_code": 1354000
+    "claude_code": 5822000,
+    "codex": 666000
    },
-   "cost": 3.68868
+   "cost": 15.532013
   },
   {
    "date": "2026-09-05",
@@ -1676,12 +1716,13 @@
   },
   {
    "date": "2026-09-07",
-   "activeMs": 373000,
-   "wallMs": 373000,
+   "activeMs": 3652000,
+   "wallMs": 2986000,
    "bySource": {
-    "claude_code": 373000
+    "claude_code": 2733000,
+    "codex": 919000
    },
-   "cost": 0.891412
+   "cost": 10.118136
   },
   {
    "date": "2026-09-08",
@@ -1691,95 +1732,113 @@
     "claude_code": 2512000,
     "codex": 2260000
    },
-   "cost": 8.927578
+   "cost": 8.394935
   },
   {
    "date": "2026-09-09",
-   "activeMs": 509000,
-   "wallMs": 509000,
+   "activeMs": 889000,
+   "wallMs": 889000,
    "bySource": {
-    "claude_code": 509000
+    "claude_code": 889000
    },
-   "cost": 1.550754
+   "cost": 1.849718
   },
   {
    "date": "2026-09-10",
-   "activeMs": 5020000,
-   "wallMs": 3464000,
+   "activeMs": 7174000,
+   "wallMs": 4903000,
    "bySource": {
-    "claude_code": 1619000,
+    "claude_code": 3773000,
     "codex": 3401000
    },
-   "cost": 8.183502
+   "cost": 12.041343
   },
   {
    "date": "2026-09-11",
-   "activeMs": 6171000,
-   "wallMs": 6171000,
+   "activeMs": 12026000,
+   "wallMs": 10829000,
    "bySource": {
-    "codex": 4579000,
-    "claude_code": 1592000
+    "codex": 9683000,
+    "claude_code": 2343000
    },
-   "cost": 7.51419
+   "cost": 9.784516
   },
   {
    "date": "2026-09-12",
-   "activeMs": 1561000,
-   "wallMs": 1467000,
+   "activeMs": 3367000,
+   "wallMs": 2731000,
    "bySource": {
-    "claude_code": 1561000
+    "claude_code": 3367000
    },
-   "cost": 1.452641
+   "cost": 2.83239
   },
   {
    "date": "2026-09-13",
-   "activeMs": 0,
-   "wallMs": 0,
-   "bySource": {},
-   "cost": 0.0
+   "activeMs": 3279000,
+   "wallMs": 3279000,
+   "bySource": {
+    "claude_code": 143000,
+    "codex": 3136000
+   },
+   "cost": 2.282006
   },
   {
    "date": "2026-09-14",
-   "activeMs": 5494000,
-   "wallMs": 4118000,
+   "activeMs": 13339000,
+   "wallMs": 10331000,
    "bySource": {
-    "codex": 3274000,
-    "claude_code": 2220000
+    "codex": 7876000,
+    "claude_code": 5463000
    },
-   "cost": 4.855649
+   "cost": 13.133679
   },
   {
    "date": "2026-09-15",
-   "activeMs": 779000,
-   "wallMs": 779000,
+   "activeMs": 7252000,
+   "wallMs": 4735000,
    "bySource": {
-    "claude_code": 365000,
-    "codex": 414000
+    "codex": 6034000,
+    "claude_code": 1218000
    },
-   "cost": 0.94635
+   "cost": 5.88207
   },
   {
    "date": "2026-09-16",
-   "activeMs": 0,
-   "wallMs": 0,
-   "bySource": {},
-   "cost": 0.0
+   "activeMs": 8104000,
+   "wallMs": 5501000,
+   "bySource": {
+    "codex": 5985000,
+    "claude_code": 2119000
+   },
+   "cost": 4.719164
   },
   {
    "date": "2026-09-17",
-   "activeMs": 0,
-   "wallMs": 0,
-   "bySource": {},
-   "cost": 0.0
+   "activeMs": 3914000,
+   "wallMs": 3320000,
+   "bySource": {
+    "claude_code": 3914000
+   },
+   "cost": 4.524755
   },
   {
    "date": "2026-09-18",
-   "activeMs": 1184000,
-   "wallMs": 1184000,
+   "activeMs": 8455000,
+   "wallMs": 6373000,
    "bySource": {
-    "claude_code": 1184000
+    "claude_code": 5146000,
+    "codex": 3309000
    },
-   "cost": 2.418216
+   "cost": 10.781042
+  },
+  {
+   "date": "2026-09-19",
+   "activeMs": 491000,
+   "wallMs": 491000,
+   "bySource": {
+    "codex": 491000
+   },
+   "cost": 0.400905
   }
  ],
  "currency": "USD"

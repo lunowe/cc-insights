@@ -319,7 +319,7 @@ def test_the_tables_endpoint_describes_the_contract(client, alice):
     names = [t["table"] for t in body["tables"]]
     assert names[0] == "host" and names.index("project_group") < names.index("project")
     assert names.index("thread") < names.index("event")
-    assert {e["table"] for e in body["excluded"]} >= {"ingest_file", "event_cost"}
+    assert {e["table"] for e in body["excluded"]} >= {"ingest_file", "usage_cost"}
     assert body["maxBatchRows"] > 0
 
 

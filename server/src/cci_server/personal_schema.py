@@ -217,19 +217,15 @@ EXCLUDED: dict[str, str] = {
         "how far this machine read each local log file. Bookkeeping about a "
         "disk nobody else can see, whose only content is a full local path."
     ),
-    "model_price": (
-        "rates are resolved locally from the committed catalog, the shipped "
-        "overrides and `cci price set` -- which v1 deliberately keeps as a "
-        "layer no sync touches, so that a human's correction is owned by the "
-        "human and not by whichever machine pushed last."
+    "price_override": (
+        "a rate somebody typed on one machine belongs to that person's view, "
+        "not to whichever machine pushed last."
     ),
-    "event_cost": (
-        "derived from events and the local price table, both of which the "
-        "other machine already has. Recomputing costs one `cci cost` and "
-        "keeps each machine's prices authoritative for its own view; shipping "
-        "it would silently impose this machine's rates on every other."
+    "usage_cost": (
+        "derived from events, which the other machine already has, and priced "
+        "by its own ccusage. Recomputing costs one `cci cost`; shipping it "
+        "would impose this machine's prices on every other."
     ),
-    "event_unpriced": "derived alongside event_cost, for the same reason",
 }
 
 

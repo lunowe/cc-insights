@@ -296,8 +296,8 @@ column list in order, and whether the table is host-scoped — so a client can
 check for drift instead of hardcoding a copy that silently rots. A column the
 server does not know is a `400 unknown_column`, never a silently dropped value.
 
-`ingest_file`, `schema_migrations`, `model_price`, `event_cost` and
-`event_unpriced` are **not** transferred, for the reasons in `sync.EXCLUDED`.
+`ingest_file`, `schema_migrations`, `price_override` and `usage_cost` are
+**not** transferred, for the reasons in `sync.EXCLUDED`.
 Pushing one is `400 table_not_transferred` with the reason in `message`.
 
 ### `POST /v1/personal/push`

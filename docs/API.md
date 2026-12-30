@@ -5,8 +5,7 @@ JSON API and the built frontend. Backend and frontend are built in parallel
 against this document; **it is frozen** — if it needs to change, say so rather
 than diverging.
 
-Extended twice, both times **additively**, and no field that existed before
-either change has changed name, type or meaning:
+Extended three times, each time **additively**:
 
 1. Project grouping (`docs/GROUPING.md`): the `group` filter, `GET
    /api/groups`, `groupId`/`groupName`/`groupPinned` on `/api/projects`, and
@@ -14,6 +13,12 @@ either change has changed name, type or meaning:
 2. Cost: `GET /api/cost`, `cost` on `/api/summary`, `/api/daily` days and
    `/api/projects` rows, `currency` beside those, and `pricing` on
    `/api/meta`.
+3. Environments: the `host` filter, `GET /api/hosts`, `hosts` on `/api/meta`
+   and `hostId` on `/api/timeline` spans.
+
+One change was not additive: pricing moved to ccusage. `/api/cost` lost
+`approximations` and `catalog`, `/api/meta` `pricing` names the `engine` instead
+of a catalog, and `no_component` is no longer an `unpriced` reason.
 
 - All times on the wire are **epoch milliseconds UTC**. The frontend converts to
   local for display; the backend never guesses a timezone.
@@ -24,7 +29,7 @@ either change has changed name, type or meaning:
   filtered traffic would have cost at published API rates. **It is not a
   bill** — a subscription charges a flat fee however many tokens run through
   it. A renderer must label it as such, and must show `unpricedTokens`
-  alongside it: tokens no rate covered are unknown, not free.
+  alongside it: tokens with no known price are unknown, not free.
 - **Every per-event number here is measured inside the surviving spans**, and
   a thread with a single event yields no span at all. So `summary.events`,
   `summary.tokens` and every `cost` exclude such a thread — the same rule
@@ -40,6 +45,7 @@ either change has changed name, type or meaning:
 | `project` | repeated | `project_id`; repeat to include several. Omitted = all |
 | `group` | repeated | `group_id`; repeat to include several. Omitted = all |
 | `source` | repeated | `claude_code` \| `codex` \| `opencode`. Omitted = all |
+| `host` | repeated | `host_id`: the machine the work ran on. Omitted = all |
 | `from` | epoch ms | inclusive lower bound on span start |
 | `to` | epoch ms | exclusive upper bound on span start |
 | `role` | string | `all` (default) \| `root` \| `subagent` |
@@ -65,7 +71,7 @@ intersection would empty the dashboard whenever P is not a member of G.
 Repeating either parameter already unions, and this is the same rule across
 the two.
 
-That union then **intersects** with `source`, `from`, `to` and `role` as
+That union then **intersects** with `source`, `host`, `from`, `to` and `role` as
 usual: `?group=G&project=P&source=codex` is "(G or P) and codex".
 
 ## Types
@@ -78,6 +84,10 @@ type Role = "all" | "root" | "subagent";
 // Not affected by filters.
 type Meta = {
   hostname: string;
+  // Every machine whose work is in this database: the environment filter's
+  // roster. One entry until another machine's rows have been synced in.
+  hosts: { hostId: string; hostname: string; os: string | null;
+           activeMs: number; isLocal: boolean }[];
   firstTs: number | null;
   lastTs: number | null;
   sources: Source[];
@@ -90,15 +100,12 @@ type Meta = {
   models: string[];
   idleThresholdS: number;   // must be shown wherever a duration is exported
   // Where the money came from, so a page can footnote its own totals without
-  // a second round trip. `approximations` are models the price catalog
-  // matched to a NEAR RELATIVE rather than to themselves -- defensible as a
-  // default, never acceptable to hide. `unpricedModels` have no rate at all.
+  // a second round trip. `estimatedModels` were priced from the closest paid
+  // listing of the same model; `unpricedModels` have no known price.
   pricing: {
-    catalog: { repo?: string; commit?: string; fetched_at?: string; license?: string;
-             // the catalog that fills models the primary one lacks (models.dev)
-             fallback?: { name?: string; url?: string; sha256?: string; license?: string; fetched_at?: string } };
+    engine: { name: string; version: string; url: string };
     currency: string;
-    approximations: { model: string; pricedAs: string }[];
+    estimatedModels: string[];
     unpricedModels: string[];
   };
   generatedAt: number;
@@ -133,7 +140,7 @@ type Summary = {
 // bill -- see the note at the top.
 type CostTotals = {
   total: number;                 // in `currency` units
-  currency: string;              // "USD", or "mixed" if rates disagree
+  currency: string;              // "USD"
   // `cacheWrite` is the FIVE-MINUTE rate and `cacheWrite1h` the one-hour
   // one: the same tokens cost 1.25x and 2x base input respectively, and
   // which applies is recorded per request, not assumed.
@@ -145,7 +152,7 @@ type CostTotals = {
   // Priced off a model carried forward from an earlier event in the same
   // thread, because Codex records usage on events that name no model.
   attributedEvents: number;
-  // Tokens inside the filtered spans that no rate covered. NOT zero-cost:
+  // Tokens inside the filtered spans that have no known price. NOT zero-cost:
   // unknown. Show this wherever `total` is shown.
   unpricedTokens: number;
   // Cache-write tokens whose source never recorded a TTL, priced at the
@@ -161,6 +168,7 @@ type CostTotals = {
 type Timeline = {
   spans: {
     spanId: string; threadId: string; sessionId: string;
+    hostId: string;
     projectId: string | null; projectName: string | null;
     // The LOGICAL project this span belongs to. A swimlane lane must be
     // labelled and coloured by this, not by projectName: a worktree's path is
@@ -270,21 +278,27 @@ type Cost = CostTotals & {
   bySource: { source: Source; cost: number }[];
   daily: { date: string; cost: number }[];      // local calendar days, no gap fill
   // What could not be priced, and why:
-  //   no_rate      the model has no rate on file at that date
-  //   no_model     nothing in the thread said which model ran (model is null)
-  //   no_component the model is priced, but not for this token component
-  //                (OpenAI publishes no cache-write rate)
+  //   no_rate   ccusage knows no price for the model
+  //   no_model  nothing in the thread said which model ran (model is null)
   unpriced: { model: string | null;
-              reason: "no_rate" | "no_model" | "no_component";
+              reason: "no_rate" | "no_model";
               tokens: number; events: number }[];
-  // Models the catalog priced as a near relative. On the author's corpus
-  // `claude-fable-5-1` is priced as `claude-fable-5`, whose cache reads cost
-  // four times as much -- thousands of dollars of difference on a corpus with
-  // billions of cache-read tokens. Show it next to the total.
-  approximations: { model: string; pricedAs: string }[];
-  catalog: { repo?: string; commit?: string; fetched_at?: string; license?: string;
-             // the catalog that fills models the primary one lacks (models.dev)
-             fallback?: { name?: string; url?: string; sha256?: string; license?: string; fetched_at?: string } };
+};
+
+// GET /api/hosts — the filtered work, split by the machine it ran on. A
+// ranking, not a roster: a machine no surviving span reaches is absent.
+// Summed over `hosts`, and over `days`, activeMs and cost equal the summary's.
+type Hosts = {
+  hosts: {
+    hostId: string; hostname: string;
+    activeMs: number; sessions: number; threads: number;
+    firstTs: number; lastTs: number;
+    tokens: number; unpricedTokens: number;
+    cost: number;                                // list-price equivalent
+  }[];
+  // Local calendar days, no gap fill: a row only where a machine did something.
+  days: { date: string; hostId: string; activeMs: number; cost: number }[];
+  currency: string;
 };
 ```
 

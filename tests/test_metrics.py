@@ -173,35 +173,21 @@ def _insert(conn: sqlite3.Connection) -> None:
              tid, f"native-e{n}", ts, n, str(kind), model, i, o, cr, cw))
 
 
-# Prices, arranged so every way cost can be incomplete has a witness:
-#
-#   opus    fully priced
-#   sonnet  priced, but as a NEIGHBOUR (matched_id names another model) and
-#           with no cache-write rate -- the two ways a rate can be partial
-#   gpt     no rate at all
-#
-# Which makes `approximations`, `unpricedModels` and both `unpriced` reasons
-# non-empty in the synthetic corpus, so a rename in any of them fails here
-# rather than in someone's browser.
+# Rates set by hand, so the numbers below do not move when a vendor's do. `gpt`
+# gets none and ccusage does not know it, which is the unpriced case.
 def _insert_prices(conn: sqlite3.Connection) -> None:
-    for model, rates, matched in (
-        ("opus", (15.0, 75.0, 1.5, 18.75), "anthropic/opus"),
-        ("sonnet", (3.0, 15.0, 0.3, None), "anthropic/sonnet-neighbour"),
-    ):
-        conn.execute(
-            "INSERT INTO model_price (model, effective_from, input_mtok, output_mtok,"
-            " cache_read_mtok, cache_write_mtok, currency, origin, matched_id, note,"
-            " updated_at) VALUES (?, 0, ?, ?, ?, ?, 'USD', 'litellm', ?, NULL, ?)",
-            (model, *rates, matched, A_START))
+    for model, rates in (("opus", (15.0, 75.0, 1.5, 18.75, 30.0)),
+                         ("sonnet", (3.0, 15.0, 0.3, 3.75, 6.0))):
+        cost_mod.set_override(conn, model, dict(zip(cost_mod.COMPONENTS, rates)))
 
 
 @pytest.fixture
-def small(conn: sqlite3.Connection, tmp_path: Path):
+def small(needs_ccusage, conn: sqlite3.Connection, tmp_path: Path):
     """The synthetic corpus, with spans and costs from the real engines."""
     _insert(conn)
     _insert_prices(conn)
     derive.derive(conn, idle_threshold_s=300)
-    cost_mod.derive_costs(conn)
+    cost_mod.derive_costs(conn, tmp_path)
     cfg = Config(host_id="h1", hostname="test-host", db_path=tmp_path / "test.db",
                  idle_threshold_s=300, config_dir=tmp_path)
     return conn, cfg
@@ -332,7 +318,8 @@ def test_output_shape_still_carries_every_committed_field(small, name):
 
 def test_every_contract_endpoint_is_implemented():
     assert metrics.ENDPOINTS == ("meta", "summary", "timeline", "daily", "concurrency",
-                                 "projects", "groups", "agents", "heatmap", "cost")
+                                 "projects", "groups", "agents", "heatmap", "cost",
+                                 "hosts")
     captured = {p.name.removesuffix(".json") for p in FIXTURES.glob("*.json")}
     # One fixture per endpoint, both ways: a fixture with no endpoint behind it
     # is dead weight the frontend may still be reading, and an endpoint with no
@@ -418,7 +405,7 @@ def test_timeline_rows_carry_the_contract_fields(small):
     # Exhaustive on purpose: a span is what the swimlane draws, so a field
     # silently appearing or vanishing here changes the picture.
     assert row == {"spanId": row["spanId"], "threadId": "t2", "sessionId": "s1",
-                   "projectId": "p-alpha", "projectName": "alpha",
+                   "hostId": "h1", "projectId": "p-alpha", "projectName": "alpha",
                    # The logical project. A lane is labelled by this, not by
                    # projectName -- the path `retry-budget-spike` belongs to the
                    # project atlas-chat, and labelling by path splits one
@@ -891,7 +878,7 @@ def test_an_empty_database_answers_every_endpoint(conn, tmp_path):
         payload = metrics.endpoint(name, conn, Filters(), cfg)
         assert isinstance(payload, dict)
     m = metrics.meta(conn, cfg)
-    assert m["hostname"] == "unknown" and m["firstTs"] is None and m["lastTs"] is None
+    assert m["hostname"] == "none" and m["firstTs"] is None and m["lastTs"] is None
     assert metrics.summary(conn, Filters())["activeMs"] == 0
 
 
@@ -1126,3 +1113,32 @@ def test_real_corpus_group_filter_is_the_union_of_its_members(real, tmp_path):
     assert sum(c["activeMs"] for c in metrics.heatmap(grouped, f)["cells"]) == by_group[
         "activeMs"]
     grouped.close()
+
+
+# --------------------------------------------------------------------------
+# environments
+# --------------------------------------------------------------------------
+def test_usage_splits_exactly_by_machine_and_filters_to_one(small):
+    """Two machines partition the corpus: time, money and days add back up."""
+    conn, cfg = small
+    db.upsert_host(conn, "h2", "server", "linux")
+    conn.execute("UPDATE session SET host_id = 'h2' WHERE id = 's2'")
+
+    roster = {h["hostId"]: h["isLocal"] for h in metrics.meta(conn, cfg)["hosts"]}
+    assert roster == {"h1": True, "h2": False}
+
+    everything = metrics.summary(conn)
+    split = metrics.hosts(conn)
+    assert {h["hostId"] for h in split["hosts"]} == {"h1", "h2"}
+    for key, whole in (("activeMs", everything["activeMs"]),
+                       ("cost", everything["cost"]["total"])):
+        assert sum(h[key] for h in split["hosts"]) == pytest.approx(whole)
+        assert sum(d[key] for d in split["days"]) == pytest.approx(whole)
+
+    for row in split["hosts"]:
+        only = Filters.from_query({"host": [row["hostId"]]})
+        assert not only.is_empty
+        alone = metrics.summary(conn, only)
+        assert (alone["activeMs"], alone["cost"]["total"]) == (row["activeMs"], row["cost"])
+        assert {s["hostId"] for s in metrics.timeline(conn, only)["spans"]} == {row["hostId"]}
+    assert metrics.summary(conn, Filters(hosts=["nobody"]))["spans"] == 0

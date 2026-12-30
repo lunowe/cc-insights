@@ -215,9 +215,12 @@ def test_a_bad_log_file_is_counted_not_raised(corpus):
 def test_totals_are_the_whole_database(corpus):
     conn, cfg, _ = corpus
     watch.run_cycle(conn, cfg, full=True)
-    spans, active, cost, currency = watch.totals(conn)
+    spans, active, cost = watch.totals(conn)
     assert spans == 1 and active == 60_000
-    assert cost == 0.0 and currency == "USD"   # no prices loaded in this corpus
+    assert cost == pytest.approx(
+        conn.execute("SELECT coalesce(sum(input_nano + output_nano + cache_read_nano"
+                     " + cache_write_nano + cache_write_1h_nano), 0) FROM usage_cost"
+                     ).fetchone()[0] / 1e9)
 
 
 # --- the loop -----------------------------------------------------------

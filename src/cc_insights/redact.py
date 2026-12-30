@@ -173,53 +173,22 @@ FIELDS: tuple[Field, ...] = tuple(
         "version": (PRIVATE, "about this database's schema, not about any repo"),
         "applied_at": (PRIVATE, "when this database was migrated, not about any repo"),
     })
-    # v1's cost tables. Classified here so `cci privacy` is usable on a merged
-    # database, and classified CLOSED because that is what the default is for:
-    # per-event cost is a minute-by-minute behavioural profile of a person --
-    # which model they reached for, how often they burned cache -- and a team
-    # view wants cost per repo, which is an aggregate this machine can compute
-    # before publishing rather than a stream of rows it has to ship.
-    #
-    # REVISIT AT MERGE: the aggregate itself is a reasonable thing to publish
-    # and there is no field for it yet. Whoever adds one should add it here.
-    + _f("model_price", {
-        "model": (PUBLIC, "a vendor's public price list; says nothing about anyone"),
-        "input_mtok": (PUBLIC, "public price list"),
-        "output_mtok": (PUBLIC, "public price list"),
-        "cache_read_mtok": (PUBLIC, "public price list"),
-        "cache_write_1h_mtok": (PUBLIC, "public price list"),
-        "cache_write_mtok": (PUBLIC, "public price list"),
-        "currency": (PUBLIC, "public price list"),
-        "effective_from": (PUBLIC, "public price list"),
-        "origin": (PRIVATE, "whether a human overrode a rate here is local bookkeeping"),
-        "matched_id": (PRIVATE, "local bookkeeping"),
-        "note": (PRIVATE, "free text a human typed on this machine"),
-        "updated_at": (PRIVATE, "about this database"),
+    # The cost tables, classified CLOSED because that is what the default is
+    # for: hourly cost is a behavioural profile of a person -- which model they
+    # reached for, how often they burned cache -- and a team view wants cost
+    # per repo, which is an aggregate this machine can compute before
+    # publishing rather than a stream of rows it has to ship. There is no
+    # field for that aggregate yet. Whoever adds one should add it here.
+    + _f("price_override", {
+        c: (PRIVATE, "a rate a human typed on this machine, possibly from a contract")
+        for c in ("model", "input_mtok", "output_mtok", "cache_read_mtok",
+                  "cache_write_mtok", "cache_write_1h_mtok", "note", "updated_at")
     })
-    + _f("event_cost", {
-        "event_id": (PRIVATE, "per-event rows are not published; see the note above"),
-        "session_id": (PRIVATE, "per-event rows are not published"),
-        "thread_id": (PRIVATE, "per-event rows are not published"),
-        "ts": (PRIVATE, "per-event timing is a finer picture of a person than a "
-                        "team view needs"),
-        "model": (PRIVATE, "which model someone reaches for is about them, not the repo"),
-        "input_nano": (PRIVATE, "publish cost per repo, not per event"),
-        "output_nano": (PRIVATE, "publish cost per repo, not per event"),
-        "cache_read_nano": (PRIVATE, "publish cost per repo, not per event"),
-        "cache_write_nano": (PRIVATE, "publish cost per repo, not per event"),
-        "cache_write_1h_nano": (PRIVATE, "publish cost per repo, not per event"),
-        "price_from": (PRIVATE, "per-event rows are not published"),
-        "attributed": (PRIVATE, "per-event rows are not published"),
-    })
-    + _f("event_unpriced", {
-        "event_id": (PRIVATE, "per-event rows are not published"),
-        "session_id": (PRIVATE, "per-event rows are not published"),
-        "thread_id": (PRIVATE, "per-event rows are not published"),
-        "ts": (PRIVATE, "per-event rows are not published"),
-        "model": (PRIVATE, "per-event rows are not published"),
-        "tokens": (PRIVATE, "per-event rows are not published"),
-        "reason": (PRIVATE, "per-event rows are not published"),
-        "attributed": (PRIVATE, "per-event rows are not published"),
+    + _f("usage_cost", {
+        c: (PRIVATE, "publish cost per repo, not hour by hour")
+        for c in ("session_id", "thread_id", "ts", "model", "events", "attributed",
+                  "tokens", "unpriced", "estimated", "input_nano", "output_nano",
+                  "cache_read_nano", "cache_write_nano", "cache_write_1h_nano")
     })
 )
 

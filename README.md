@@ -139,6 +139,11 @@ page refreshes itself whenever the database changes, whatever changed it: the
 15-minute job, a background watcher, a `cci sync pull`. The server only
 notices those writes; it never makes one.
 
+Once a second machine's rows have been synced in, the dashboard gets an
+environment filter and a **Usage by environment** panel: hours, list price,
+tokens and sessions per machine, week by week. It also says when each machine
+was last active, which is how you notice one that stopped syncing.
+
 For updates within seconds instead of every 15 minutes, `cci watch` follows
 the logs and keeps the database current as the agents write it, ~0.15 s per cycle because ingest resumes at
 each file's byte offset and only the sessions that moved are re-derived:
@@ -259,8 +264,9 @@ sign-in instead of a database URL.
 ## What it costs
 
 ```bash
-.venv/bin/cci price sync   # load rates for the models you actually ran
-.venv/bin/cci cost         # the breakdown
+cci cost            # the breakdown
+cci price list      # today's rate for every model you used
+cci price update    # move to the latest ccusage, for models newer than yours
 ```
 
 **$5,658 at published API rates** on this corpus, and the shape of it is the
@@ -278,24 +284,25 @@ on this machine Claude Code matches token for token, and Codex differs only by
 the compaction requests the published ccusage release does not count yet.
 
 That figure is a *list-price equivalent*, not a bill — a subscription charges a
-flat monthly fee no matter how many tokens run through it. Rates come from a
-committed snapshot of [LiteLLM's price list](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json),
-the same catalog [ccusage](https://github.com/ccusage/ccusage) uses, with
-[models.dev](https://models.dev) filling in a model LiteLLM lacks. They are
-keyed by model **and date**, so a vendor's next price change does not rewrite
-last month: LiteLLM publishes no dates, so `scripts/sync_prices.py` keeps the
-old rate and dates the new one the day it first saw it, and prints every change
-for a human to check. Anything it cannot price is reported rather than counted
-as zero — free tiers such as opencode's `*-free` models stay unpriced rather
-than borrowing the paid model's rate.
+flat monthly fee no matter how many tokens run through it.
 
-A model is matched by the name the log recorded: the exact key first (also
-without an `anthropic/` or `openai/` prefix or a date suffix), then the longest
-key the name contains — but never across a version number, so
-`claude-opus-5-5` can only be priced as itself and never as `claude-opus-5`
-($4/$20 against $5/$25 per MTok), and never across a size tier, so `o1-mini` is
-not priced as `o1`. A name priced through a near relative is listed beside every
-total.
+The prices come from [ccusage](https://github.com/ccusage/ccusage) itself, not
+from a copy of its rules. It knows dated price changes, long-context tiers and
+aliases, and it ships a release every few days. ccusage normally reads the logs
+on disk, but agents delete those and another machine's were never here. So
+`cci` hands it the usage stored in the database and keeps the answer per
+thread, model and hour. History that no log holds any more is priced too.
+
+The first pricing run downloads the ccusage binary for your platform from the
+npm registry, about 3 MB, pinned by version and checksum. After that it runs
+offline, with its telemetry switched off, and nothing about your usage leaves
+the machine. No Node.js is needed. On a machine that cannot reach npm, point
+`CC_INSIGHTS_CCUSAGE` at a binary you put there.
+
+A model ccusage has no price for is reported rather than counted as zero. Free
+tiers such as opencode's `*-free` models stay unpriced. `cci price update`
+fetches the latest ccusage release and prices everything again, and `cci price
+set` gives a model your own rate, for a contract or a model nobody publishes.
 
 Cache writes are priced at two rates, because they have two lifetimes: 1.25x
 base input for a five-minute write and 2x for a one-hour one. 43% of this
@@ -304,18 +311,6 @@ hour on a subscription within plan usage, and five minutes to subagents — and
 the logs record which, so `cci cost` does not have to guess. A database built
 before that column existed fills it with `cci backfill`, from the logs that
 are still on disk.
-
-Three layers, most specific first: the catalog, then
-`src/cc_insights/price_overrides.json` — corrections checked against the
-vendor's own pricing page and shipped with the code — then `cci price set`,
-which a human owns and no sync touches. The middle layer exists because a
-catalog's errors are not small and a fix kept in one laptop's database is
-lost on the next machine: the previous catalog priced **Claude Fable 5.1 as
-Fable 5**, whose cache reads cost four times as much ($1.00 against $0.25 per
-MTok), which was **$1,151 — a fifth of the total** — and it carried a Sonnet 5
-price rise that never happened. LiteLLM gets both right, so those corrections
-are retired (the file says why) and the layer is empty until the next one is
-needed; `cci price sync` says when upstream agrees with a correction.
 
 ## What it found on this machine
 
@@ -381,8 +376,8 @@ src/cc_insights/
   sources/      adapters: claude_code.py, codex.py, opencode.py (contract in base.py)
   ingest.py     adapters -> DB, incremental and idempotent
   derive.py     active spans, attendance, concurrency
-  pricing.py    the dated rate table, from a committed price catalog
-  cost.py       event -> money, and what it could not price
+  ccusage.py    the pricing engine: installing ccusage and asking it
+  cost.py       events -> ccusage -> cost per thread and hour
   watch.py      follow the logs; the tick behind a live dashboard
   metrics.py    filter-aware queries, one per API endpoint
   serve.py      the read-only localhost server
@@ -397,7 +392,7 @@ src/cc_insights/
   assets.py     where the shipped dashboard, migrations and job templates are
   jobs/         launchd + Task Scheduler templates, package data so `cci`
                 can install a job on a machine with no checkout
-  model_prices.json   the price catalog snapshot (scripts/sync_prices.py)
+  ccusage_release.json   the pinned ccusage version and its checksums
 frontend/       Vite + React dashboard, built into frontend/dist -- the wheel
                 force-includes it as cc_insights/web
 migrations/     numbered SQL, applied in order; also force-included
@@ -408,12 +403,20 @@ docs/           FINDINGS.md (ground truth), API.md (frozen contract),
 skills/         cc-insights/ -- the agent skill; .claude-plugin/ publishes
                 it as a Claude Code plugin
 scripts/        install.sh -- the `curl | bash` bootstrap; install-launchd.sh
-                -- the from-a-checkout wrapper; fixture and price sync
+                -- the from-a-checkout wrapper; fixtures, and token
+                parity with ccusage
 .github/        ci.yml (tests on push/PR) and release.yml (tag -> PyPI),
                 both of which build the frontend before touching the wheel
 ```
 
 ## Releasing
+
+Move the pinned ccusage to its latest release, so new installs start with
+current prices, and run the tests:
+
+```bash
+.venv/bin/python -c 'from cc_insights import ccusage as c; c.PINNED_PATH.write_text(c.latest_release().dump())'
+```
 
 Bump `version` in `pyproject.toml`, then push a matching tag:
 

@@ -13,6 +13,18 @@ export type Role = "all" | "root" | "subagent"
 /** GET /api/meta — populates the filter controls. Not affected by filters. */
 export type Meta = {
   hostname: string
+  /**
+   * Every machine whose work is in this database — the environment filter's
+   * roster. One entry until another machine's rows have been synced in.
+   */
+  hosts: {
+    hostId: string
+    hostname: string
+    os: string | null
+    activeMs: number
+    /** The machine this database lives on. */
+    isLocal: boolean
+  }[]
   firstTs: number | null
   lastTs: number | null
   sources: Source[]
@@ -34,30 +46,18 @@ export type Meta = {
   idleThresholdS: number
   /**
    * Where the money came from, so any surface can footnote its own totals
-   * without a second round trip. `approximations` are models the price
-   * catalog matched to a NEAR RELATIVE rather than to themselves: defensible
-   * as a default, never acceptable to hide. `unpricedModels` have no rate at
-   * all — their tokens are unknown, not free.
+   * without a second round trip. `estimatedModels` were priced from the
+   * closest paid listing of the same model. `unpricedModels` have no known
+   * price — their tokens are unknown, not free.
    */
   pricing: {
-    catalog: PriceCatalog
+    engine: { name: string; version: string; url: string }
     currency: string
-    approximations: Approximation[]
+    estimatedModels: string[]
     unpricedModels: string[]
   }
   generatedAt: number
 }
-
-/** Provenance of the rates. Every field optional: a hand-written catalog has none. */
-export type PriceCatalog = {
-  repo?: string
-  commit?: string
-  fetched_at?: string
-  license?: string
-}
-
-/** A model priced at a relative's rates because it has none of its own. */
-export type Approximation = { model: string; pricedAs: string }
 
 /**
  * Shared by `/api/summary.cost` and `/api/cost`.
@@ -72,7 +72,7 @@ export type Approximation = { model: string; pricedAs: string }
 export type CostTotals = {
   /** In `currency` units. */
   total: number
-  /** "USD", or "mixed" if the rates that met disagree. Never a symbol. */
+  /** An ISO code, "USD". Never a symbol. */
   currency: string
   /**
    * `cacheWrite` is the FIVE-MINUTE rate and `cacheWrite1h` the one-hour
@@ -93,7 +93,7 @@ export type CostTotals = {
    */
   attributedEvents: number
   /**
-   * Tokens inside the filtered spans that no rate covered. NOT zero-cost:
+   * Tokens inside the filtered spans that have no known price. NOT zero-cost:
    * unknown. Shown wherever `total` is shown.
    */
   unpricedTokens: number
@@ -138,6 +138,8 @@ export type Span = {
   spanId: string
   threadId: string
   sessionId: string
+  /** The machine it ran on. */
+  hostId: string
   /** The on-disk path. In UI copy this is a **path**, never a project. */
   projectId: string | null
   projectName: string | null
@@ -299,7 +301,7 @@ export type Heatmap = {
 }
 
 /** Why tokens went unpriced. Stored by the backend, never inferred here. */
-export type UnpricedReason = "no_rate" | "no_model" | "no_component"
+export type UnpricedReason = "no_rate" | "no_model"
 
 /**
  * GET /api/cost — the list-price equivalent, broken down and qualified.
@@ -314,10 +316,8 @@ export type Cost = CostTotals & {
   daily: { date: string; cost: number }[]
   /**
    * What could not be priced, and why:
-   *   no_rate       the model has no rate on file at that date
-   *   no_model      nothing in the thread said which model ran
-   *   no_component  the model is priced, but not for this token component
-   *                 (OpenAI publishes no cache-write rate)
+   *   no_rate   ccusage knows no price for the model
+   *   no_model  nothing in the thread said which model ran
    */
   unpriced: {
     model: string | null
@@ -325,12 +325,28 @@ export type Cost = CostTotals & {
     tokens: number
     events: number
   }[]
-  /**
-   * Models the catalog priced as a near relative. On the author's corpus
-   * `claude-fable-5-1` is priced as `claude-fable-5`, whose cache reads cost
-   * four times as much — thousands of dollars of difference. Shown next to
-   * the total, never buried.
-   */
-  approximations: Approximation[]
-  catalog: PriceCatalog
+}
+
+/**
+ * GET /api/hosts — the filtered work, split by the machine it ran on.
+ *
+ * A ranking, not a roster: a machine no surviving span reaches is absent.
+ * `days` has a row only where a machine did something that local day.
+ */
+export type Hosts = {
+  hosts: {
+    hostId: string
+    hostname: string
+    activeMs: number
+    sessions: number
+    threads: number
+    firstTs: number
+    lastTs: number
+    tokens: number
+    unpricedTokens: number
+    /** List-price equivalent, in `currency`. Not a bill. */
+    cost: number
+  }[]
+  days: { date: string; hostId: string; activeMs: number; cost: number }[]
+  currency: string
 }

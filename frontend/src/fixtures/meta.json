@@ -1,158 +1,186 @@
 {
  "hostname": "demo-mbp.local",
+ "hosts": [
+  {
+   "hostId": "b0f7e3a2-5c14-4d8e-9a6b-2f1c7d0e4a93",
+   "hostname": "demo-mbp.local",
+   "os": "Darwin 27.2.0",
+   "activeMs": 602029000,
+   "isLocal": true
+  },
+  {
+   "hostId": "5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5",
+   "hostname": "build-01",
+   "os": "Darwin 27.2.0",
+   "activeMs": 346245000,
+   "isLocal": false
+  }
+ ],
  "firstTs": 1772448622000,
- "lastTs": 1789742291000,
+ "lastTs": 1789771117000,
  "sources": [
   "claude_code",
   "codex"
  ],
  "projects": [
   {
-   "projectId": "a793902bcc03429750bb865e6d0a4499",
+   "projectId": "c12198a1d409d026774cde9b28059bda",
+   "name": "atlas-chat",
+   "rootPath": "/srv/atlas-chat",
+   "activeMs": 222121000
+  },
+  {
+   "projectId": "68845b73eb36aa530cec3df8b55403a1",
+   "name": "census-pipeline",
+   "rootPath": "/srv/census-pipeline",
+   "activeMs": 124124000
+  },
+  {
+   "projectId": "7e4d76bc9bb44c0d9480630aa4cf891c",
    "name": "atlas-chat",
    "rootPath": "/Users/demo/Coding/atlas-chat",
    "activeMs": 92517000
   },
   {
-   "projectId": "6b97fd430c3eb3977cf6967ba5587c12",
+   "projectId": "21715fab98531ece6b3865177299449e",
    "name": "cc-insights",
    "rootPath": "/Users/demo/Coding/cc-insights",
    "activeMs": 66312000
   },
   {
-   "projectId": "ce86efe26fa662bbb0e838f145414363",
+   "projectId": "0e6ecd47ee9d088e4db9d5a8d5c9c267",
    "name": "skill-planner",
    "rootPath": "/Users/demo/Coding/skill-planner",
    "activeMs": 45036000
   },
   {
-   "projectId": "a5ddbaa902bc91de50fbf8cdac762432",
+   "projectId": "5a4c46a814f1a702bf71ea866e45a5f6",
    "name": "streaming",
    "rootPath": "/Users/demo/Coding/atlas-chat/.claude/worktrees/streaming",
    "activeMs": 34893000
   },
   {
-   "projectId": "2cdd41098e9eaa54f555af9810778736",
+   "projectId": "e6079574ce6411419ac9d1b652e3026d",
    "name": "atlas-chat-sdk",
    "rootPath": "/Users/demo/Coding/atlas-chat-sdk",
    "activeMs": 33082000
   },
   {
-   "projectId": "746009b50d8400193ff79e38c182b443",
+   "projectId": "69e40ab1715ee6f8e675dbe06971433d",
    "name": "t3code-4b91c2e0",
    "rootPath": "/Users/demo/.t3/worktrees/atlas-chat/t3code-4b91c2e0",
    "activeMs": 31665000
   },
   {
-   "projectId": "8a1e9511b49c004d532ba54874e56891",
+   "projectId": "c7dc8804ce5e4547f41deba76a9ad4fb",
    "name": "census-pipeline",
    "rootPath": "/Users/demo/Coding/census-pipeline",
    "activeMs": 26030000
   },
   {
-   "projectId": "a83ea3b4f05dfe212a1e1273e2d2bcaa",
+   "projectId": "6865638df4b356417c06985bd75ed6a0",
    "name": "retry-budget-spike",
    "rootPath": "/Users/demo/Coding/atlas-chat/.claude/worktrees/retry-budget-spike",
    "activeMs": 25333000
   },
   {
-   "projectId": "0d7b4ea17d2a8732e7ce8b79ea612da4",
+   "projectId": "44674f7d12117f21340a17594ffed6ed",
    "name": "slm-finetune",
    "rootPath": "/Users/demo/Coding/slm-finetune",
    "activeMs": 24148000
   },
   {
-   "projectId": "212169781709d69295a11a0567de7595",
+   "projectId": "cbcdb4c1877dd801a7fde0a9d6612ad5",
    "name": "glyphwright",
    "rootPath": "/Users/demo/Coding/glyphwright",
    "activeMs": 22442000
   },
   {
-   "projectId": "76d12f62678b31dec766bc663cdca124",
+   "projectId": "19781b2aaf326e23505ba2fa3993f5ed",
    "name": "pinecrest",
    "rootPath": "/Users/demo/Coding/pinecrest",
    "activeMs": 22102000
   },
   {
-   "projectId": "ffb586da695765c24d462bdf85620a5e",
+   "projectId": "0751654fb1b7ee7496c0029ba8818212",
    "name": "tabula-rasa",
    "rootPath": "/Users/demo/Coding/tabula-rasa",
    "activeMs": 21743000
   },
   {
-   "projectId": "203161f792666b7e135b3b6ac8312d14",
+   "projectId": "597feb4af559db60cc541ca6c1e107f1",
    "name": "spike-websockets",
    "rootPath": "/Users/demo/scratch/spike-websockets",
    "activeMs": 21324000
   },
   {
-   "projectId": "421b5d73a5f69c56f83b6ed36e4c4d87",
+   "projectId": "8dff24874a90214815ff29ce54c7d7f8",
    "name": "harbor-cli",
    "rootPath": "/Users/demo/Coding/harbor-cli",
    "activeMs": 19345000
   },
   {
-   "projectId": "00042a04f7233532c7303ea4c13fe06d",
+   "projectId": "b55750305cb3216ff145307aae749582",
    "name": "doc-classifier",
    "rootPath": "/Users/demo/Coding/doc-classifier",
    "activeMs": 17846000
   },
   {
-   "projectId": "5ec77945d4636c1bcdaa63d1f17aea75",
+   "projectId": "6e678aa8deb265faee2ff3d79bc818a7",
    "name": "fixtures",
    "rootPath": "/Users/demo/Coding/cc-insights/.claude/worktrees/fixtures",
    "activeMs": 17711000
   },
   {
-   "projectId": "0c3697c4f5a89cd1168b59b42f2d8def",
+   "projectId": "089cc72aa65b9bf800ddb1e991bbf4e7",
    "name": "latex",
    "rootPath": "/Users/demo/Coding/slm-finetune/latex",
    "activeMs": 14408000
   },
   {
-   "projectId": "f9219959ce177ec162b67489df799ac0",
+   "projectId": "316accc72cd4544860b04c04721888ba",
    "name": "bergen",
    "rootPath": "/Users/demo/conductor/workspaces/atlas-chat/bergen",
    "activeMs": 14014000
   },
   {
-   "projectId": "01f441445982bc0f4abb8e89b93dcc42",
+   "projectId": "508ae420d403038d0a71a54706ccf771",
    "name": "t3code-9d02f5a1",
    "rootPath": "/Users/demo/.t3/worktrees/cc-insights/t3code-9d02f5a1",
    "activeMs": 13697000
   },
   {
-   "projectId": "7aa05e120e32a6fb09c487fc6b8be6f7",
+   "projectId": "166731d40f0772c9bd051335cf34c42a",
    "name": "seaglass",
    "rootPath": "/Users/demo/Coding/seaglass",
    "activeMs": 12174000
   },
   {
-   "projectId": "88d430e2af3c6468afca0ca00b468e59",
+   "projectId": "a4c39b76708ef354646c8157b1a035c4",
    "name": "notes",
    "rootPath": "/Users/demo/Coding/notes",
    "activeMs": 9028000
   },
   {
-   "projectId": "41e929919ad4b347071f8e888400d4de",
+   "projectId": "023b078ed44948b83957c7d987b4ce83",
    "name": "atlas-chat",
    "rootPath": "/Users/demo/Coding/forks/atlas-chat",
    "activeMs": 6451000
   },
   {
-   "projectId": "eea08fc4dbb260ed88ee4cf3b3f18675",
+   "projectId": "b73783d9f701105dc2cd0096d665b650",
    "name": "bench-tokenizer",
    "rootPath": "/Users/demo/scratch/bench-tokenizer",
    "activeMs": 5931000
   },
   {
-   "projectId": "b61137eed7593a9648467f3384f65a6e",
+   "projectId": "961836bd170e41f71b17a6ca95fcdce5",
    "name": "almeria",
    "rootPath": "/Users/demo/conductor/workspaces/census-pipeline/almeria",
    "activeMs": 2596000
   },
   {
-   "projectId": "3e339e9f5c989c9918b2c27450b095f1",
+   "projectId": "76307fa4737b56779ad4241621f6f1f0",
    "name": "repro-1284",
    "rootPath": "/Users/demo/Downloads/repro-1284",
    "activeMs": 2201000
@@ -160,62 +188,62 @@
  ],
  "groups": [
   {
-   "groupId": "7be9a63ab6d23cc3708ff3693546c7de",
+   "groupId": "5ca73d1d7bfd36de3f14968007f7da7c",
    "name": "atlas-chat",
-   "activeMs": 204873000
+   "activeMs": 426994000
   },
   {
-   "groupId": "39eb0b9b1e0f7cdb4ac3adba0b1f2ee5",
+   "groupId": "12efed9324370379ed75b5ac4b507467",
+   "name": "census-pipeline",
+   "activeMs": 152750000
+  },
+  {
+   "groupId": "434ced9ba710c902e7db8de06d1d208c",
    "name": "cc-insights",
    "activeMs": 97720000
   },
   {
-   "groupId": "fe920c93c81ff8ee11d3fae607a0c55c",
+   "groupId": "68d0ac505ac2ac15064ab3654183ff50",
    "name": "skill-planner",
    "activeMs": 45036000
   },
   {
-   "groupId": "8a5dc036482fb917f6a66339c91b5aa7",
+   "groupId": "78bf12aa89c40fa0983fb616b265e2e1",
    "name": "slm-finetune",
    "activeMs": 38556000
   },
   {
-   "groupId": "f1bb7f135a2286ee9427249d9732dc13",
+   "groupId": "ea00d3c6bcca94e6066dfd7460a9c39e",
    "name": "atlas-chat-sdk",
    "activeMs": 33082000
   },
   {
-   "groupId": "61a43d47731b4ae724831e733c02bd3f",
-   "name": "census-pipeline",
-   "activeMs": 28626000
-  },
-  {
-   "groupId": "251e9c6ece2d873b547d6564a6d736f1",
+   "groupId": "868e8945075c867e0223913b1d01de99",
    "name": "glyphwright",
    "activeMs": 22442000
   },
   {
-   "groupId": "a12b1e43fc4634c9c20a100d29410a79",
+   "groupId": "fa968c2b9d8e6ccd2f66db974d567895",
    "name": "pinecrest",
    "activeMs": 22102000
   },
   {
-   "groupId": "6f15ca34dbfdc013e8bb46fe0cbd8e66",
+   "groupId": "b5606a4f273121c462222ec46a93fb55",
    "name": "tabula-rasa",
    "activeMs": 21743000
   },
   {
-   "groupId": "39995b71ba3df308bf7dfdf883bf9509",
+   "groupId": "05686a8dabb7607acec6edcb544c2247",
    "name": "harbor-cli",
    "activeMs": 19345000
   },
   {
-   "groupId": "5724f580aa010fb3455b3e1a391f1678",
+   "groupId": "1891ea6a9544a5fcc0261622e8848444",
    "name": "doc-classifier",
    "activeMs": 17846000
   },
   {
-   "groupId": "6a3c21e37797f9e205bc26013341dfa2",
+   "groupId": "011ef09769e54608f7eb2dc1627b7182",
    "name": "seaglass",
    "activeMs": 12174000
   }
@@ -331,22 +359,14 @@
  ],
  "idleThresholdS": 300,
  "pricing": {
-  "catalog": {
-   "repo": "pydantic/genai-prices",
-   "url": "https://raw.githubusercontent.com/pydantic/genai-prices/main/prices/data.json",
-   "commit": "5e24d157561198f6fff38a31a9761e70a384e811",
-   "license": "MIT",
-   "fetched_at": "2026-09-20T14:43:30Z",
-   "overrides": 4
+  "engine": {
+   "name": "ccusage",
+   "version": "20.1.7",
+   "url": "https://github.com/ccusage/ccusage"
   },
   "currency": "USD",
-  "approximations": [
-   {
-    "model": "gpt-5.6",
-    "pricedAs": "openai/gpt-5.6-sol"
-   }
-  ],
+  "estimatedModels": [],
   "unpricedModels": []
  },
- "generatedAt": 1789935052521
+ "generatedAt": 1798638409493
 }

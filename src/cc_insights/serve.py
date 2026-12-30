@@ -1,6 +1,6 @@
 """The local read-only HTTP server behind `cci serve`.
 
-Nine JSON endpoints (`docs/API.md`, frozen) plus the built frontend, on
+The JSON endpoints of `docs/API.md` plus the built frontend, on
 `127.0.0.1` only. Nothing here is a service: it is a local viewer for a local
 database, and every design choice below follows from that.
 
@@ -97,7 +97,7 @@ class InsightsServer(ThreadingHTTPServer):
     """A threading HTTP server that owns one read-only DB handle per thread.
 
     SQLite connections are not shared across threads, and a single shared
-    connection behind a lock would serialize the dashboard's nine parallel
+    connection behind a lock would serialize the dashboard's parallel
     fetches into a queue. One connection per worker thread costs a few file
     handles and keeps the page loading in one round of requests.
 
@@ -111,7 +111,7 @@ class InsightsServer(ThreadingHTTPServer):
 
     daemon_threads = True          # a hung request must never block shutdown
     allow_reuse_address = True
-    # A dashboard opens with nine parallel fetches plus its assets, and the
+    # A dashboard opens with a dozen parallel fetches plus its assets, and the
     # stdlib default backlog of 5 resets the rest before they are accepted.
     request_queue_size = 128
 

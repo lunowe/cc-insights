@@ -94,7 +94,8 @@ def test_every_endpoint_answers_over_http(server, name):
 def test_top_level_keys_match_the_contract(server):
     for name, keys in (
         ("meta", {"hostname", "firstTs", "lastTs", "sources", "projects", "groups",
-                  "agents", "models", "idleThresholdS", "pricing", "generatedAt"}),
+                  "hosts", "agents", "models", "idleThresholdS", "pricing",
+                  "generatedAt"}),
         ("summary", {"sessions", "threads", "events", "spans", "activeMs", "bySource",
                      "humanInitiatedMs", "autonomousMs", "unattendedRootMs", "tokens",
                      "cost"}),
@@ -108,7 +109,8 @@ def test_top_level_keys_match_the_contract(server):
         ("heatmap", {"cells"}),
         ("cost", {"total", "currency", "byComponent", "pricedEvents", "attributedEvents",
                   "unpricedTokens", "assumed5mTokens", "byModel", "bySource", "daily",
-                  "unpriced", "approximations", "catalog"}),
+                  "unpriced"}),
+        ("hosts", {"hosts", "days", "currency"}),
     ):
         status, payload = get_json(server, f"/api/{name}")
         assert status == 200 and set(payload) == keys, name

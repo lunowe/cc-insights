@@ -46,7 +46,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol, Sequence
 
-from cc_insights import cost as cost_mod, db, derive, ingest, pricing
+from cc_insights import ccusage, cost as cost_mod, db, derive, ingest
 from cc_insights.config import Config
 from cc_insights.live import HEARTBEAT_S, LiveState
 
@@ -152,7 +152,6 @@ class Cycle:
     spans: int = 0
     active_ms: int = 0
     cost_total: float = 0.0
-    currency: str = "USD"
     duration_s: float = 0.0
     errors: list[str] = field(default_factory=list)
 
@@ -169,7 +168,7 @@ class Cycle:
             "spans": self.spans,
             "activeMs": self.active_ms,
             "cost": round(self.cost_total, 6),
-            "currency": self.currency,
+            "currency": cost_mod.CURRENCY,
             "durationS": round(self.duration_s, 3),
             "errors": self.errors,
         }
@@ -200,15 +199,22 @@ def run_cycle(
     scope = None if full else sorted(stats.session_ids)
     if full or scope:
         derive.derive(conn, idle_threshold_s=config.idle_threshold_s, session_ids=scope)
-        cost_mod.derive_costs(conn, session_ids=scope)
-    cycle.spans, cycle.active_ms, cycle.cost_total, cycle.currency = totals(conn)
+        # An empty table means pricing has never worked here, for instance
+        # because ccusage could not be downloaded yet. Then price everything,
+        # not just this cycle's sessions.
+        priced = conn.execute("SELECT 1 FROM usage_cost LIMIT 1").fetchone()
+        try:
+            cost_mod.derive_costs(conn, config.config_dir, session_ids=scope if priced else None)
+        except ccusage.CcusageError as exc:
+            cycle.errors.append(f"costs not updated: {exc}")
+    cycle.spans, cycle.active_ms, cycle.cost_total = totals(conn)
 
     cycle.duration_s = time.perf_counter() - started
     return cycle
 
 
-def totals(conn: sqlite3.Connection) -> tuple[int, int, float, str]:
-    """(spans, active ms, cost, currency) for the whole database.
+def totals(conn: sqlite3.Connection) -> tuple[int, int, float]:
+    """(spans, active ms, cost) for the whole database.
 
     Read after every cycle rather than accumulated, and read from the rolled-up
     `session.active_ms` rather than by re-summing spans: 319 rows instead of
@@ -217,12 +223,7 @@ def totals(conn: sqlite3.Connection) -> tuple[int, int, float, str]:
     """
     spans = conn.execute("SELECT count(*) FROM span").fetchone()[0] or 0
     active = conn.execute("SELECT coalesce(sum(active_ms), 0) FROM session").fetchone()[0] or 0
-    nano = conn.execute(
-        "SELECT coalesce(sum(input_nano + output_nano + cache_read_nano"
-        " + cache_write_nano), 0) FROM event_cost"
-    ).fetchone()[0] or 0
-    currency = pricing.currency_in_use(conn)
-    return spans, active, nano / cost_mod.NANO, currency
+    return spans, active, cost_mod.total(conn)
 
 
 def watch(

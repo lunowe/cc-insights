@@ -1,120 +1,67 @@
-"""Derive `event_cost` from `event` and `model_price`.
+"""What the recorded usage would have cost, priced by ccusage.
 
-Same shape as `derive.py`: a pure function of tables it does not own, cleared
-and rebuilt whole, so the answer never depends on the order things happened.
-`derive.py` owns `span`; this owns `event_cost`; neither touches the other.
+`ccusage.py` runs the engine. This module decides what to ask it and stores
+the answers in `usage_cost`: one row per thread, model and UTC hour, cut at
+span boundaries. That is the coarsest row that still answers every filter the
+dashboard has, because each one lies inside a single span and on a single day.
+Like `span`, the table is cleared and rebuilt whole and never edited.
 
-Four decisions, each one a way this could have been quietly wrong.
+**Cost is a list price, not a bill.** Nothing in the logs knows what the user
+paid. A subscription bills a flat fee however many tokens run through it. The
+number is what the same traffic would have cost at published API rates: useful
+for comparing projects, models and months, wrong on an invoice. Every surface
+that prints it has to say so.
 
-**Cost is a list price, not a bill.** Nothing in these logs knows what the
-user actually paid. A Claude Max or ChatGPT Plus subscription bills a flat
-monthly fee no matter how many tokens run through it, and opencode's own
-`cost` column is 0 on every row here for exactly that reason. What this module
-computes is *what the same traffic would have cost at published API rates* --
-a useful number for comparing projects, models and months, and a wrong number
-to put in an invoice. Every surface that prints it has to say so.
+**A model with no price is unknown, not free.** Its row carries a reason in
+`unpriced` and no money, so every total can say what it could not see.
 
-**Cache writes have two prices, and which one applies is in the log.**
-Anthropic charges 1.25x base input for a five-minute cache write and 2x for a
-one-hour one. Claude Code picks the TTL per request -- the main conversation
-gets the hour on a subscription within plan usage, subagents and compaction
-get five minutes -- and reports which it used. 41% of cache-write tokens on
-this corpus took the expensive one. An event whose source does not report the
-split (`cache_write_1h_tokens IS NULL`: every row written before migration
-005, and every Codex and opencode event) is priced at the five-minute rate
-and counted in `CostResult.assumed_5m_tokens`, so a total can say how much of
-itself rests on that assumption instead of absorbing it silently.
+**Codex records usage on events that name no model.** The model is on other
+events in the same thread, so each thread is walked in time order carrying the
+last model seen forward. `attributed` counts the events priced that way.
 
-**Cache reads are priced separately, and they dominate.** On the measured
-corpus, cache reads are 9.85 billion tokens against 3.3 million fresh input
-tokens -- three thousand to one. Folding them into `input` at the input rate
-would overstate the total by more than an order of magnitude; ignoring them
-would understate it by most of the bill. They get their own rate, as do cache
-writes, which are charged at a premium rather than a discount.
-
-**A model with no price contributes nothing and is counted.** It gets no row
-in `event_cost` and a row in `event_unpriced` instead, so every total can say
-what it could not see. A zero would be indistinguishable from a model that is
-genuinely free, and the difference is the entire trustworthiness of the
-number. An event can land in both tables: a model priced for input and output
-but not for cache writes is charged for what is known and recorded for what
-is not.
-
-**Codex records usage on events that name no model.** Measured 2026-09-20:
-12,412 token-bearing Codex events carry `model IS NULL`, and the model lives
-on other events in the same thread. Each thread is therefore walked in time
-order carrying the last model seen forward, and events priced that way are
-flagged `attributed = 1` so a reader can ask how much of a total rests on
-the inference.
-
-Getting a model and getting a price are different things, and the split
-matters: 11,097 of those events were priced this way, 1,221 got a model that
-has no rate on file (`gpt-6-astra`) and 46 have no model anywhere earlier in
-their thread. The last two land in `event_unpriced` under `no_rate` and
-`no_model` respectively.
+**The component split is proportional.** ccusage reports one cost per model.
+The split into input, output and cache comes from that model's rates on that
+day, scaled so the parts add up to ccusage's figure. It is exact except for
+requests past a long-context threshold, where the total is still exact and the
+split assumes every component got dearer by the same factor.
 """
 
 from __future__ import annotations
 
 import sqlite3
 import time
+from bisect import bisect_right
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Iterator, Sequence
+from pathlib import Path
+from typing import Any, Iterable, Iterator, Mapping, Sequence
 
-from cc_insights import pricing
-from cc_insights.pricing import COMPONENTS, Rates
+from cc_insights import ccusage, db
 
-#: Integer nano-currency-units per unit: costs are stored as integers so that
-#: SUM() over a hundred thousand rows is exact rather than float-drifted.
+#: Integer nano-dollars per dollar, so SUM() over the table is exact.
 NANO = 1_000_000_000
 
-#: Rows buffered before a write.
-_CHUNK = 5_000
+#: ccusage prices in US dollars.
+CURRENCY = "USD"
 
-#: Ids per `IN (...)` list when re-pricing a scope, matching derive.py.
-_ID_CHUNK = 400
+#: In the order every report prints them. `cache_write` is a five-minute cache
+#: write and `cache_write_1h` a one-hour one, which costs more.
+COMPONENTS = ("input", "output", "cache_read", "cache_write", "cache_write_1h")
 
-#: Why an event's tokens went unpriced. Stored, not inferred later.
 NO_MODEL = "no_model"
 NO_RATE = "no_rate"
-NO_COMPONENT = "no_component"
 
-#: Rate component -> the event column holding its tokens. `cache_write` is
-#: resolved in `_split_cache_write` rather than read straight off a column:
-#: the stored column is the TOTAL, and the five-minute part is whatever is
-#: left after the one-hour part.
-_TOKEN_COLUMNS = {
-    "input": "input_tokens",
-    "output": "output_tokens",
-    "cache_read": "cache_read_tokens",
-}
+#: SQL for one row's whole cost. The one place the components are added up.
+TOTAL_NANO = "(" + " + ".join(f"{c}_nano" for c in COMPONENTS) + ")"
 
+_HOUR_MS = 3_600_000
+_DAY_MS = 24 * _HOUR_MS
 
-@dataclass(slots=True)
-class Unpriced:
-    """Tokens that could not be priced, and why -- never silently dropped."""
+#: Tokens used to look up a rate: enough to be exact, far below any
+#: long-context threshold.
+_PROBE_TOKENS = 1_000
 
-    #: model -> tokens, for models with no rate at all at that time.
-    by_model: dict[str, int] = field(default_factory=dict)
-    #: tokens whose model is known and priced, but whose component rate is not.
-    by_component: dict[str, int] = field(default_factory=dict)
-    #: token-bearing events whose model could not be determined at all.
-    unknown_model_events: int = 0
-    unknown_model_tokens: int = 0
-
-    @property
-    def tokens(self) -> int:
-        return (sum(self.by_model.values()) + sum(self.by_component.values())
-                + self.unknown_model_tokens)
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "tokens": self.tokens,
-            "byModel": dict(sorted(self.by_model.items(), key=lambda kv: -kv[1])),
-            "byComponent": dict(self.by_component),
-            "unknownModelEvents": self.unknown_model_events,
-            "unknownModelTokens": self.unknown_model_tokens,
-        }
+#: Ids per `IN (...)` list, matching derive.py.
+_ID_CHUNK = 400
 
 
 @dataclass(slots=True)
@@ -124,43 +71,54 @@ class CostResult:
     total_nano: int = 0
     by_component: dict[str, int] = field(default_factory=dict)
     by_model: dict[str, int] = field(default_factory=dict)
-    unpriced: Unpriced = field(default_factory=Unpriced)
+    #: model -> tokens ccusage has no price for.
+    unpriced: dict[str, int] = field(default_factory=dict)
+    #: Events, and their tokens, in threads that never named a model.
+    unknown_model_events: int = 0
+    unknown_model_tokens: int = 0
+    #: Models ccusage priced from the closest paid listing.
+    estimated: set[str] = field(default_factory=set)
     #: Cache-write tokens priced at the five-minute rate because their source
-    #: never reported a TTL. Not an error -- an assumption, stated.
+    #: never recorded a lifetime.
     assumed_5m_tokens: int = 0
-    currency: str = "USD"
     duration_s: float = 0.0
 
     @property
     def total(self) -> float:
-        """The total in currency units. Display only -- storage stays integer."""
         return self.total_nano / NANO
 
-    def as_dict(self) -> dict[str, Any]:
+
+@dataclass(slots=True)
+class _Row:
+    """One `usage_cost` row in the making."""
+
+    session_id: str
+    thread_id: str
+    ts: int
+    model: str
+    attributed: int = 0
+    requests: list[ccusage.Request] = field(default_factory=list)
+
+    @property
+    def tokens(self) -> int:
+        return sum(r.tokens for r in self.requests)
+
+    @property
+    def day(self) -> int:
+        return self.ts // _DAY_MS
+
+    def component_tokens(self) -> dict[str, int]:
+        long = sum(r.cache_write_1h or 0 for r in self.requests)
         return {
-            "events": self.events,
-            "attributed": self.attributed,
-            "total": round(self.total, 6),
-            "currency": self.currency,
-            "byComponent": {k: round(v / NANO, 6) for k, v in self.by_component.items()},
-            "byModel": {
-                k: round(v / NANO, 6)
-                for k, v in sorted(self.by_model.items(), key=lambda kv: -kv[1])
-            },
-            "unpriced": self.unpriced.as_dict(),
-            "assumed5mTokens": self.assumed_5m_tokens,
-            "durationS": round(self.duration_s, 3),
+            "input": sum(r.input for r in self.requests),
+            "output": sum(r.output for r in self.requests),
+            "cache_read": sum(r.cache_read for r in self.requests),
+            "cache_write": sum(r.cache_write for r in self.requests) - long,
+            "cache_write_1h": long,
         }
 
 
-def nano_for(tokens: int, rate_per_mtok: float) -> int:
-    """Cost of `tokens` at a per-million rate, in nano-units, rounded once.
-
-    Rounding at the event is deliberate: a per-event integer is what makes
-    every later SUM exact. The worst-case error is half a nano-unit per event,
-    or about 0.00005 currency units across the whole measured corpus.
-    """
-    return round(tokens * rate_per_mtok * NANO / 1_000_000)
+# --------------------------------------------------------- reading events --
 
 
 def _chunks(values: Sequence[str]) -> Iterable[Sequence[str]]:
@@ -168,241 +126,247 @@ def _chunks(values: Sequence[str]) -> Iterable[Sequence[str]]:
         yield values[i : i + _ID_CHUNK]
 
 
-_TOKEN_EVENT_SQL = """
-    SELECT e.id, e.session_id, e.thread_id, e.ts, e.model,
-           e.input_tokens, e.output_tokens, e.cache_read_tokens, e.cache_write_tokens,
-           e.cache_write_1h_tokens
-    FROM e_scope e
-    WHERE e.model IS NOT NULL
-       OR e.input_tokens IS NOT NULL OR e.output_tokens IS NOT NULL
-       OR e.cache_read_tokens IS NOT NULL OR e.cache_write_tokens IS NOT NULL
-    ORDER BY e.thread_id, e.ts, e.ordinal, e.id
-"""
-
-
-def _token_events(
-    conn: sqlite3.Connection, scope: Sequence[str] | None
+def _scoped(
+    conn: sqlite3.Connection, sql: str, scope: Sequence[str] | None
 ) -> Iterator[sqlite3.Row]:
-    """Every event that carries tokens or names a model, in thread-time order.
-
-    Both kinds are needed: naming a model is what lets a *later* token-bearing
-    event in the same thread be priced. Ordering by thread then time is what
-    makes that carry-forward well defined.
-
-    A scope is a list of session ids -- what `cci watch` passes after an
-    incremental ingest, so a two-second cycle re-prices the handful of
-    sessions that moved instead of all 66,000 events. Scoping by session is
-    safe precisely because the only thing carried between events is the
-    model, and that never crosses a thread, let alone a session.
-    """
+    """Run `sql`, whose `{scope}` is a condition on session_id."""
     if scope is None:
-        yield from conn.execute(_TOKEN_EVENT_SQL.replace("e_scope", "event"))
+        yield from conn.execute(sql.format(scope="1 = 1"))
         return
-    for chunk in _chunks(list(scope)):
+    for chunk in _chunks(scope):
         marks = ",".join("?" * len(chunk))
-        sql = _TOKEN_EVENT_SQL.replace(
-            "e_scope", f"(SELECT * FROM event WHERE session_id IN ({marks}))"
+        yield from conn.execute(sql.format(scope=f"session_id IN ({marks})"), tuple(chunk))
+
+
+def _collect(conn: sqlite3.Connection, scope: Sequence[str] | None) -> list[_Row]:
+    """Every token-bearing event, gathered into rows.
+
+    Events that only name a model are read too: that is what lets a later one
+    in the same thread be priced.
+    """
+    spans: dict[str, list[int]] = {}
+    for span in _scoped(conn, "SELECT thread_id, started_at FROM span WHERE {scope}"
+                              " ORDER BY thread_id, started_at", scope):
+        spans.setdefault(span["thread_id"], []).append(span["started_at"])
+
+    rows: dict[tuple, _Row] = {}
+    thread: str | None = None
+    carried: str | None = None
+    for e in _scoped(conn, """
+            SELECT session_id, thread_id, ts, model, input_tokens, output_tokens,
+                   cache_read_tokens, cache_write_tokens, cache_write_1h_tokens
+            FROM event
+            WHERE {scope} AND (model IS NOT NULL
+               OR input_tokens IS NOT NULL OR output_tokens IS NOT NULL
+               OR cache_read_tokens IS NOT NULL OR cache_write_tokens IS NOT NULL)
+            ORDER BY thread_id, ts, ordinal, id""", scope):
+        if e["thread_id"] != thread:
+            thread, carried = e["thread_id"], None
+        carried = e["model"] or carried
+
+        written = max(0, e["cache_write_tokens"] or 0)
+        long = e["cache_write_1h_tokens"]
+        request = ccusage.Request(
+            ts=e["ts"],
+            input=max(0, e["input_tokens"] or 0),
+            output=max(0, e["output_tokens"] or 0),
+            cache_read=max(0, e["cache_read_tokens"] or 0),
+            cache_write=written,
+            # A source cannot write more for an hour than it wrote in all.
+            cache_write_1h=None if long is None else max(0, min(long, written)),
         )
-        yield from conn.execute(sql, tuple(chunk))
-
-
-def _row_tokens(row: sqlite3.Row) -> int:
-    """Every token on an event, cache writes included.
-
-    Not `sum(_TOKEN_COLUMNS)`: that map deliberately omits cache writes,
-    which are resolved into two components rather than read off one column.
-    Leaving them out here made an event whose ONLY tokens were cache writes
-    look like an event with no tokens, and skipped it entirely.
-    """
-    return (sum(row[c] or 0 for c in _TOKEN_COLUMNS.values())
-            + (row["cache_write_tokens"] or 0))
-
-
-def _split_cache_write(row: sqlite3.Row) -> tuple[int, int, bool]:
-    """(five-minute tokens, one-hour tokens, the split was assumed).
-
-    The stored column is every cache write; `cache_write_1h_tokens` is the
-    part of it that bought an hour. NULL there means the source never said,
-    which is not the same as zero -- so the whole amount is priced short, at
-    the five-minute rate, and the caller is told it was an assumption.
-    """
-    total = row["cache_write_tokens"] or 0
-    if total <= 0:
-        return 0, 0, False
-    long = row["cache_write_1h_tokens"]
-    if long is None:
-        return total, 0, True
-    long = max(0, min(int(long), total))   # a source cannot write more than all
-    return total - long, long, False
-
-
-def _price_event(
-    row: sqlite3.Row, rates: Rates
-) -> tuple[dict[str, int], dict[str, int], int]:
-    """(nano cost per component, unpriced tokens per component, assumed 5m)."""
-    costs: dict[str, int] = {}
-    missing: dict[str, int] = {}
-    amounts = {c: (row[col] or 0) for c, col in _TOKEN_COLUMNS.items()}
-    short, long, assumed = _split_cache_write(row)
-    amounts["cache_write"] = short
-    amounts["cache_write_1h"] = long
-
-    for component, tokens in amounts.items():
-        if tokens <= 0:
+        if not request.tokens:
             continue
-        rate = rates.rate(component)
-        if rate is None:
-            missing[component] = tokens
-        else:
-            costs[component] = nano_for(tokens, rate)
-    return costs, missing, (short if assumed else 0)
+        model = carried or ""
+        # Spans of one thread never overlap, so the last one to start before
+        # the event is the only one that can hold it.
+        span_no = bisect_right(spans.get(thread, ()), e["ts"])
+        key = (thread, span_no, e["ts"] // _HOUR_MS, model)
+        row = rows.get(key)
+        if row is None:
+            row = rows[key] = _Row(e["session_id"], thread, e["ts"], model)
+        row.requests.append(request)
+        row.attributed += bool(model and e["model"] is None)
+    return list(rows.values())
+
+
+# ---------------------------------------------------------------- pricing --
+
+
+def _probe(model: str, component: str, ts: int) -> ccusage.Bucket:
+    """A bucket whose price is the model's rate for one component."""
+    n = _PROBE_TOKENS
+    fields = {
+        "cache_write": {"cache_write": n, "cache_write_1h": 0},
+        "cache_write_1h": {"cache_write": n, "cache_write_1h": n},
+    }.get(component, {component: n})
+    return ccusage.Bucket(model, [ccusage.Request(ts=ts, **fields)])
+
+
+def _split(total: int, weights: Mapping[str, float]) -> dict[str, int]:
+    """`total` divided by weight, adding up to `total` exactly."""
+    whole = sum(weights.values())
+    if total <= 0 or whole <= 0:
+        return {}
+    parts = {c: int(total * w / whole) for c, w in weights.items()}
+    largest = max(weights, key=lambda c: weights[c])
+    parts[largest] += total - sum(parts.values())
+    return parts
 
 
 def derive_costs(
-    conn: sqlite3.Connection, *, session_ids: Sequence[str] | None = None
+    conn: sqlite3.Connection, config_dir: Path, *, session_ids: Sequence[str] | None = None
 ) -> CostResult:
-    """Rebuild the cost tables. Returns what was and was not priced.
+    """Rebuild `usage_cost`. Returns what was and was not priced.
 
-    With `session_ids`, only those sessions are re-priced and every other
-    session's rows are left alone; the returned `CostResult` then describes
-    the scope, not the corpus. With `None` the whole database is rebuilt,
-    which is what `cci cost` does and what a price change requires.
+    With `session_ids`, only those sessions are priced again and the result
+    describes them alone. That is what `cci watch` does after each ingest.
 
-    Runs in one transaction: a half-priced table would make a dashboard show
-    a total that is neither the old answer nor the new one.
+    Run it after `derive`: rows are cut at span boundaries. Raises
+    `CcusageError` before touching the table, so the last good costs stay.
     """
     scope = list(dict.fromkeys(session_ids)) if session_ids is not None else None
     started = time.perf_counter()
-    rates_by_model = pricing.load_rates(conn)
+    rows = _collect(conn, scope)
+
+    named = [r for r in rows if r.model]
+    days = sorted({(r.model, r.day) for r in named})
+    probes = [(model, day, c) for model, day in days for c in COMPONENTS]
+    prices = ccusage.price(
+        [ccusage.Bucket(r.model, r.requests) for r in named]
+        + [_probe(model, c, day * _DAY_MS + _DAY_MS // 2) for model, day, c in probes],
+        config_dir=config_dir, overrides=_ccusage_overrides(conn),
+    )
+    price_of = {id(r): p for r, p in zip(named, prices)}
+    rates = {probe: p.usd for probe, p in zip(probes, prices[len(named):])}
+
     result = CostResult()
-    currencies: set[str] = set()
-
-    conn.execute("BEGIN")
-    try:
-        _clear(conn, scope)
-        priced_batch: list[tuple] = []
-        unpriced_batch: list[tuple] = []
-        last_thread: str | None = None
-        carried: str | None = None
-
-        def note_unpriced(row, model, attributed, tokens, reason) -> None:
-            unpriced_batch.append((
-                row["id"], row["session_id"], row["thread_id"], row["ts"],
-                model, attributed, tokens, reason,
-            ))
-            # Flushed here rather than beside the priced flush below, which
-            # sits after a `continue` and so never ran on a corpus where
-            # nothing could be priced -- exactly the corpus whose unpriced
-            # batch grows without bound.
-            if len(unpriced_batch) >= _CHUNK:
-                _write_unpriced(conn, unpriced_batch)
-                unpriced_batch.clear()
-
-        for row in _token_events(conn, scope):
-            if row["thread_id"] != last_thread:
-                last_thread, carried = row["thread_id"], None
-            if row["model"]:
-                carried = row["model"]
-
-            tokens = _row_tokens(row)
-            if tokens <= 0:
-                continue
-
-            model = row["model"] or carried
-            attributed = 1 if row["model"] is None else 0
-            if model is None:
-                result.unpriced.unknown_model_events += 1
-                result.unpriced.unknown_model_tokens += tokens
-                note_unpriced(row, None, 0, tokens, NO_MODEL)
-                continue
-
-            rates = pricing.rates_at(rates_by_model.get(model, ()), row["ts"])
-            if rates is None:
-                result.unpriced.by_model[model] = (
-                    result.unpriced.by_model.get(model, 0) + tokens
-                )
-                note_unpriced(row, model, attributed, tokens, NO_RATE)
-                continue
-
-            costs, missing, assumed_5m = _price_event(row, rates)
-            result.assumed_5m_tokens += assumed_5m
-            if missing:
-                for component, n in missing.items():
-                    result.unpriced.by_component[component] = (
-                        result.unpriced.by_component.get(component, 0) + n
-                    )
-                note_unpriced(row, model, attributed, sum(missing.values()), NO_COMPONENT)
-            if not costs:
-                continue
-
-            currencies.add(rates.currency)
-            total = sum(costs.values())
-            result.events += 1
-            result.attributed += attributed
+    records = []
+    for r in rows:
+        price = price_of.get(id(r))
+        tokens = r.component_tokens()
+        reason, parts = None, {}
+        if price is None:
+            reason = NO_MODEL
+            result.unknown_model_events += len(r.requests)
+            result.unknown_model_tokens += r.tokens
+        elif not price.known:
+            reason = NO_RATE
+            result.unpriced[r.model] = result.unpriced.get(r.model, 0) + r.tokens
+        else:
+            total = round(price.usd * NANO)
+            parts = _split(total, {
+                c: n * rates[r.model, r.day, c] for c, n in tokens.items() if n})
+            result.events += len(r.requests)
+            result.attributed += r.attributed
             result.total_nano += total
-            result.by_model[model] = result.by_model.get(model, 0) + total
-            for component, n in costs.items():
-                result.by_component[component] = result.by_component.get(component, 0) + n
+            result.by_model[r.model] = result.by_model.get(r.model, 0) + total
+            result.assumed_5m_tokens += sum(
+                q.cache_write for q in r.requests if q.cache_write_1h is None)
+            if price.estimated:
+                result.estimated.add(r.model)
+            for c, n in parts.items():
+                result.by_component[c] = result.by_component.get(c, 0) + n
+        records.append((
+            r.session_id, r.thread_id, r.ts, r.model, len(r.requests), r.attributed,
+            r.tokens, reason, int(bool(price and price.estimated)),
+            *(parts.get(c, 0) for c in COMPONENTS),
+        ))
 
-            priced_batch.append((
-                row["id"], row["session_id"], row["thread_id"], row["ts"], model,
-                attributed, rates.effective_from,
-                costs.get("input", 0), costs.get("output", 0),
-                costs.get("cache_read", 0), costs.get("cache_write", 0),
-                costs.get("cache_write_1h", 0),
-            ))
-            if len(priced_batch) >= _CHUNK:
-                _write_priced(conn, priced_batch)
-                priced_batch = []
-        _write_priced(conn, priced_batch)
-        _write_unpriced(conn, unpriced_batch)
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        if scope is None:
+            conn.execute("DELETE FROM usage_cost")
+        else:
+            for chunk in _chunks(scope):
+                marks = ",".join("?" * len(chunk))
+                conn.execute(f"DELETE FROM usage_cost WHERE session_id IN ({marks})", tuple(chunk))
+        conn.executemany(
+            f"INSERT INTO usage_cost (session_id, thread_id, ts, model, events, attributed,"
+            f" tokens, unpriced, estimated, {', '.join(f'{c}_nano' for c in COMPONENTS)})"
+            f" VALUES ({', '.join('?' * (9 + len(COMPONENTS)))})", records)
         conn.execute("COMMIT")
     except BaseException:
         conn.execute("ROLLBACK")
         raise
-
-    # Mixing currencies would make the total meaningless, so say which one it
-    # is rather than adding euros to dollars behind a "$".
-    result.currency = currencies.pop() if len(currencies) == 1 else "mixed"
     result.duration_s = time.perf_counter() - started
     return result
 
 
-def _clear(conn: sqlite3.Connection, scope: Sequence[str] | None) -> None:
-    """Drop the cost rows in scope so they can be rebuilt."""
-    if scope is None:
-        conn.execute("DELETE FROM event_cost")
-        conn.execute("DELETE FROM event_unpriced")
-        return
-    for chunk in _chunks(list(scope)):
-        marks = ",".join("?" * len(chunk))
-        conn.execute(f"DELETE FROM event_cost WHERE session_id IN ({marks})", tuple(chunk))
-        conn.execute(f"DELETE FROM event_unpriced WHERE session_id IN ({marks})", tuple(chunk))
+def total(conn: sqlite3.Connection) -> float:
+    """The whole database's cost in dollars, as last derived."""
+    return (conn.execute(f"SELECT coalesce(sum({TOTAL_NANO}), 0) FROM usage_cost")
+            .fetchone()[0]) / NANO
 
 
-def _write_priced(conn: sqlite3.Connection, batch: Sequence[tuple]) -> None:
-    if batch:
-        conn.executemany(
-            """INSERT INTO event_cost
-                 (event_id, session_id, thread_id, ts, model, attributed, price_from,
-                  input_nano, output_nano, cache_read_nano, cache_write_nano,
-                  cache_write_1h_nano)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            batch,
-        )
+def rate_card(conn: sqlite3.Connection, config_dir: Path) -> dict[str, dict[str, float] | None]:
+    """Today's dollars per million tokens, for every model that used tokens.
+
+    None for a model ccusage has no price for. Base rates: a request past a
+    long-context threshold costs more.
+    """
+    models = [r[0] for r in conn.execute(
+        "SELECT DISTINCT model FROM usage_cost WHERE model <> '' ORDER BY model")]
+    asked = [(m, c) for m in models for c in COMPONENTS]
+    prices = ccusage.price([_probe(m, c, db.now_ms()) for m, c in asked],
+                           config_dir=config_dir, overrides=_ccusage_overrides(conn))
+    card: dict[str, dict[str, float] | None] = {}
+    for (model, component), p in zip(asked, prices):
+        if not p.known:
+            card[model] = None
+        else:
+            rates = card.setdefault(model, {})
+            rates[component] = round(p.usd * 1_000_000 / _PROBE_TOKENS, 6)
+    return card
 
 
-def _write_unpriced(conn: sqlite3.Connection, batch: Sequence[tuple]) -> None:
-    if batch:
-        conn.executemany(
-            """INSERT INTO event_unpriced
-                 (event_id, session_id, thread_id, ts, model, attributed, tokens, reason)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-            batch,
-        )
+# -------------------------------------------------------------- overrides --
+
+#: Our component -> ccusage's `pricingOverrides` field, in dollars per token.
+_OVERRIDE_FIELD = {
+    "input": "inputCostPerToken",
+    "output": "outputCostPerToken",
+    "cache_read": "cacheReadInputTokenCost",
+    "cache_write": "cacheCreationInputTokenCost",
+    "cache_write_1h": "cacheCreationInputTokenCostAbove1hr",
+}
+
+
+def _ccusage_overrides(conn: sqlite3.Connection) -> dict[str, dict[str, float]]:
+    return {
+        row["model"]: {
+            name: row[f"{c}_mtok"] / 1_000_000
+            for c, name in _OVERRIDE_FIELD.items() if row[f"{c}_mtok"] is not None
+        }
+        for row in overrides(conn)
+    }
+
+
+def overrides(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    """The rates a person set, by model."""
+    return conn.execute("SELECT * FROM price_override ORDER BY model").fetchall()
+
+
+def set_override(
+    conn: sqlite3.Connection, model: str, rates: Mapping[str, float | None],
+    note: str | None = None,
+) -> None:
+    """Set a model's rates, in dollars per million tokens, by component.
+
+    Replaces an earlier override. A component left out keeps ccusage's rate.
+    """
+    conn.execute(
+        f"INSERT OR REPLACE INTO price_override (model, note, updated_at,"
+        f" {', '.join(f'{c}_mtok' for c in COMPONENTS)})"
+        f" VALUES (?, ?, ?, {', '.join('?' * len(COMPONENTS))})",
+        (model, note, db.now_ms(), *(rates.get(c) for c in COMPONENTS)))
+
+
+def clear_override(conn: sqlite3.Connection, model: str) -> bool:
+    return conn.execute("DELETE FROM price_override WHERE model = ?", (model,)).rowcount > 0
 
 
 __all__ = [
-    "COMPONENTS", "CostResult", "NANO", "NO_COMPONENT", "NO_MODEL", "NO_RATE",
-    "Unpriced", "derive_costs", "nano_for",
+    "COMPONENTS", "CURRENCY", "CostResult", "NANO", "NO_MODEL", "NO_RATE", "TOTAL_NANO",
+    "clear_override", "derive_costs", "overrides", "rate_card", "set_override", "total",
 ]

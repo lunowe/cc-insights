@@ -6,6 +6,7 @@ import {
   ConcurrencyChart,
   CostChart,
   DailyActiveChart,
+  EnvironmentsChart,
   ProjectsChart,
   TimelineSwimlane,
   WeekHeatmap,
@@ -14,7 +15,7 @@ import {
 import type { DashboardData } from "@/lib/api"
 
 /**
- * The seven charts, laid out in the slots reserved for them. Every chart reads
+ * The charts, laid out in the slots reserved for them. Every chart reads
  * the same `DashboardData` the tiles and table use, so a filter moves all of
  * them together. While a refetch is in flight the previous render is held at
  * reduced opacity rather than blanked.
@@ -38,11 +39,19 @@ export function ChartSlots({
       <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="eyebrow text-foreground">Visualisations</h2>
         <p className="text-[0.75rem] text-muted-foreground">
-          All seven follow the filters above · local time
+          All follow the filters above · local time
         </p>
       </div>
 
       <div className="grid gap-3 sm:gap-4">
+        {/* One machine needs no comparison, and its totals are in the tiles. */}
+        {data.meta.hosts.length > 1 ? (
+          <EnvironmentsChart
+            hosts={data.hosts}
+            roster={data.meta.hosts}
+            costUnavailable={data.eventFactsUnfiltered}
+          />
+        ) : null}
         <TimelineSwimlane data={data} palette={palette} />
         <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
           <DailyActiveChart

@@ -112,11 +112,11 @@ wait.
    - **Active time** is the sum of spans that end at any idle gap longer than
      `idle_threshold_s` (300 s by default). Hours a session sits open don't
      count, so active time is far lower than session wall-clock.
-   - **Cost** (`cci cost`, after `cci price sync`) is a list-price
-     equivalent at published API rates (LiteLLM's catalog, the one ccusage
-     uses), dated per model. It is not a bill: a subscription charges a flat
+   - **Cost** (`cci cost`) is a list-price equivalent at published API
+     rates, priced by ccusage. It is not a bill: a subscription charges a flat
      fee. Each API response is counted once, and per-model token totals
-     match ccusage's. Unpriced models are reported, not counted as zero; free
+     match ccusage's. Unpriced models are reported, not counted as zero. For
+     a new model, `cci price update` fetches the latest ccusage; free
      tiers such as opencode's `*-free` models are unpriced on purpose, and
      `cci price set <model> --input 0 --output 0` records them as free if the
      user wants. `database is locked` from `cci cost` means the background

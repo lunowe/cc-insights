@@ -28,7 +28,7 @@ lane in the swimlane, concurrency pinned at 1. The generated corpus runs
 subagent threads that overlap their parents (so concurrency exceeds 1),
 sessions that resume after idle gaps (so threads have several spans), and
 priced token usage dominated by cache reads (so the cost breakdown has the
-shape a real one has).
+shape a real one has), and a second machine that joins half way through.
 
 **It must be reproducible.** Everything is drawn from `random.Random(SEED)`,
 so a re-run with the same seed produces byte-identical fixtures and a diff in
@@ -54,6 +54,7 @@ import shutil
 import subprocess
 import sys
 import uuid
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -120,6 +121,16 @@ PROJECTS: list[tuple[str, str | None, int, bool]] = [
     (f"{HOME}/scratch/bench-tokenizer", None, 3, True),
     (f"{HOME}/Downloads/repro-1284", None, 2, False),
     (f"{HOME}/Coding/notes", None, 3, True),
+]
+
+# A second machine in the same account, so the sample shows what usage across
+# environments looks like. It joined later, it runs mostly one agent on two
+# checkouts, and both belong to projects the laptop has too.
+SERVER_HOSTNAME = "build-01"
+SERVER_START = datetime(2026, 6, 8, tzinfo=timezone.utc)
+SERVER_PROJECTS: list[tuple[str, str | None, int, bool]] = [
+    ("/srv/atlas-chat", GH.format("northwind-labs", "atlas-chat"), 5, True),
+    ("/srv/census-pipeline", GH.format("northwind-labs", "census-pipeline"), 3, True),
 ]
 
 BRANCHES = ["main", "develop", "feat/streaming", "fix/retry-budget",
@@ -445,13 +456,13 @@ class Corpus:
         return ts
 
 
-def generate(root: Path) -> Corpus:
-    rng = random.Random(SEED)
+def generate(root: Path, projects=PROJECTS, start: datetime = START, seed: int = SEED) -> Corpus:
+    rng = random.Random(seed)
     corpus = Corpus(root, rng)
-    weights = [w for _, _, w, _ in PROJECTS]
-    paths = [p for p, _, _, _ in PROJECTS]
+    weights = [w for _, _, w, _ in projects]
+    paths = [p for p, _, _, _ in projects]
 
-    day = START
+    day = start
     while day <= END:
         weekday = day.weekday()
         # A working rhythm: busy midweek, light weekends, the occasional day
@@ -464,21 +475,29 @@ def generate(root: Path) -> Corpus:
             hour = rng.choices(
                 [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
                 [3, 8, 12, 13, 7, 6, 11, 12, 10, 8, 5, 4, 5, 4, 2])[0]
-            start = day.replace(hour=hour, minute=rng.randint(0, 59),
+            began = day.replace(hour=hour, minute=rng.randint(0, 59),
                                 second=rng.randint(0, 59))
             cwd = rng.choices(paths, weights)[0]
             bursts = rng.choices([1, 2, 3, 4, 5], [40, 27, 17, 10, 6])[0]
             if rng.random() < 0.68:
-                corpus.claude_session(cwd, start, bursts)
+                corpus.claude_session(cwd, began, bursts)
             else:
-                corpus.codex_session(cwd, start, bursts)
+                corpus.codex_session(cwd, began, bursts)
         day += timedelta(days=1)
     return corpus
 
 
+def globs_for(corpus: Corpus) -> dict[str, list[str]]:
+    return {
+        "claude_code": [str(corpus.claude / "*" / "*.jsonl"),
+                        str(corpus.claude / "*" / "*" / "subagents" / "**" / "*.jsonl")],
+        "codex": [str(corpus.codex / "*" / "*" / "*" / "*.jsonl")],
+    }
+
+
 def build(root: Path, dump: bool) -> int:
     from cc_insights import config as config_mod, cost as cost_mod, db
-    from cc_insights import derive, grouping, ingest, pricing
+    from cc_insights import derive, grouping, ingest
 
     if root.exists():
         shutil.rmtree(root)
@@ -495,11 +514,7 @@ def build(root: Path, dump: bool) -> int:
     # ~/.claude and ~/.codex -- the author's real logs -- and this script
     # would quietly rebuild the fixtures from exactly the data it exists to
     # keep out of the repository.
-    cfg.source_globs = {
-        "claude_code": [str(corpus.claude / "*" / "*.jsonl"),
-                        str(corpus.claude / "*" / "*" / "subagents" / "**" / "*.jsonl")],
-        "codex": [str(corpus.codex / "*" / "*" / "*" / "*.jsonl")],
-    }
+    cfg.source_globs = globs_for(corpus)
     cfg.hostname = HOSTNAME
     # `config.load` mints a fresh host_id per run, and every session, thread
     # and span id is derived from it -- so leaving it random would rewrite
@@ -517,15 +532,24 @@ def build(root: Path, dump: bool) -> int:
     print(f"ingested {result.events_inserted:,} events "
           f"from {result.files_ingested:,} files")
 
+    # The server's rows arrive through a sync on a real machine. Ingesting its
+    # logs under its own host id leaves the same rows behind.
+    away = generate(root / "server", SERVER_PROJECTS, SERVER_START, SEED + 1)
+    server = replace(
+        cfg, host_id="5d1c9e70-83af-4b26-9c0e-7a4f12b8e6d5", hostname=SERVER_HOSTNAME,
+        source_globs=globs_for(away))
+    db.upsert_host(conn, server.host_id, server.hostname, "linux")
+    ingest.ingest(conn, server)
+
     d = derive.derive(conn, idle_threshold_s=cfg.idle_threshold_s)
     print(f"derived {d.spans:,} spans over {d.threads:,} threads "
           f"({d.active_ms / 3_600_000:,.1f} h)")
 
-    pricing.sync(conn)
-    c = cost_mod.derive_costs(conn)
-    print(f"priced {c.events:,} events at {c.total:,.2f} {c.currency}")
+    c = cost_mod.derive_costs(conn, cfg.config_dir)
+    print(f"priced {c.events:,} events at ${c.total:,.2f}")
 
-    seed_probes(conn, cfg.host_id)
+    seed_probes(conn, cfg.host_id, PROJECTS)
+    seed_probes(conn, server.host_id, SERVER_PROJECTS)
     g = grouping.detect(conn, host_id=cfg.host_id, probe_fs=False)
     print(f"grouped {g.projects_grouped} paths into {len(g.plans)} projects "
           f"({g.ungrouped} ungrouped) · by rule: "
@@ -541,7 +565,7 @@ def build(root: Path, dump: bool) -> int:
     return 0
 
 
-def seed_probes(conn, host_id: str) -> None:
+def seed_probes(conn, host_id: str, projects) -> None:
     """Record the remote each fictional checkout would have reported.
 
     Real `cci group auto` learns this by running git in the checkout. These
@@ -553,7 +577,7 @@ def seed_probes(conn, host_id: str) -> None:
 
     now = int(END.timestamp() * 1000)
     known = {row[0] for row in conn.execute("SELECT project_id FROM project")}
-    for path, remote, _, exists in PROJECTS:
+    for path, remote, _, exists in projects:
         pid = ids.project_id(path)
         if pid not in known:
             continue

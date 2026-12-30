@@ -240,8 +240,8 @@ consequences, both load-bearing:
 
 - Pricing all input at the input rate overstates the total by more than an
   order of magnitude; ignoring cache entirely understates it by 85%. The four
-  components must be priced separately, which is why `model_price` has four
-  rate columns and `event_cost` four cost columns.
+  components must be priced separately, which is why `usage_cost` keeps one
+  cost column for each.
 - Any future "reduce my spend" advice that starts with output tokens is
   looking at 14% of the bill.
 
@@ -263,11 +263,9 @@ Three further facts a total has to disclose, all of them measured here:
    - It carried a price rise for `claude-sonnet-5` on 2026-09-01 to $3/$15
      that never happened; those are Sonnet 4.6's rates.
 
-   Both are corrected in `src/cc_insights/price_overrides.json`, checked
-   against the vendor's own pricing page. The corpus total fell from $13,418
-   to **$10,674**. A near relative is a defensible default and an
-   indefensible secret, which is why `pricing.approximations()` exists and
-   every surface prints it.
+   Correcting both took the corpus total from $13,418 to **$10,674**. This
+   project kept its own catalog and corrections until migration 007; prices
+   now come from ccusage, which has both right.
 
 4. **41% of cache-write tokens are 1-hour writes, which cost 60% more.**
    144.7M of 351.2M. Anthropic publishes the rule rather than only the

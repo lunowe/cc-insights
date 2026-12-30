@@ -56,8 +56,8 @@ what keeps them distinct where it matters -- pricing.
 **opencode's own `cost` column is ignored.** It is 0 for every message in the
 measured corpus (subscription and free-tier routes report no per-call price),
 and a cost that is sometimes the provider's and sometimes ours would be
-impossible to read. Cost is derived from token counts and one pricing table for
-every source. See `pricing.py`.
+impossible to read. Cost is derived from token counts, the same way for every
+source. See `cost.py`.
 """
 
 from __future__ import annotations

@@ -20,6 +20,7 @@ import type {
   GroupRow,
   Groups,
   Heatmap,
+  Hosts,
   Meta,
   Projects,
   Source,
@@ -102,7 +103,7 @@ export function buildProjectIndex(meta: Meta, base: Projects): ProjectIndex {
  * the spans of G *plus* the spans of P, never their intersection. A span that
  * satisfies both is still one span, so a project and one of its own paths
  * select exactly the project. That union then intersects with `source`,
- * `from`, `to` and `role`.
+ * `host`, `from`, `to` and `role`.
  *
  * A span now carries its own `groupId`, so the mapping is read from the span
  * itself; `index` is only the fallback for a capture taken before that field
@@ -116,6 +117,7 @@ export function filterSpans(
   const projects = f.projects.length > 0 ? new Set(f.projects) : null
   const groups = f.groups.length > 0 ? new Set(f.groups) : null
   const sources = f.sources.length > 0 ? new Set<string>(f.sources) : null
+  const hosts = f.hosts.length > 0 ? new Set(f.hosts) : null
 
   return spans.filter((s) => {
     if (projects !== null || groups !== null) {
@@ -128,6 +130,7 @@ export function filterSpans(
       if (!inProject && !inGroup) return false
     }
     if (sources !== null && !sources.has(s.source)) return false
+    if (hosts !== null && !hosts.has(s.hostId)) return false
     if (f.from !== null && s.start < f.from) return false
     if (f.to !== null && s.start >= f.to) return false
     if (f.role === "root" && s.isSubagent) return false
@@ -381,6 +384,55 @@ export function deriveGroups(
   return {
     groups,
     ungrouped: { projects: ungroupedProjects.size, activeMs: ungroupedMs },
+  }
+}
+
+/**
+ * `/api/hosts` recomputed from a filtered span list. Tokens and cost are
+ * per-event facts a span list does not have, so they are 0 here and the
+ * caller must not show them (`eventFactsUnfiltered`).
+ */
+export function deriveHosts(spans: Span[], meta: Meta, currency: string): Hosts {
+  const names = new Map(meta.hosts.map((h) => [h.hostId, h.hostname]))
+  const acc = new Map<
+    string,
+    { spans: Span[]; sessions: Set<string>; threads: Set<string> }
+  >()
+  const days = new Map<string, Hosts["days"][number]>()
+  for (const s of spans) {
+    let a = acc.get(s.hostId)
+    if (a === undefined) {
+      a = { spans: [], sessions: new Set(), threads: new Set() }
+      acc.set(s.hostId, a)
+    }
+    a.spans.push(s)
+    a.sessions.add(s.sessionId)
+    a.threads.add(s.threadId)
+    eachPiece(s, nextLocalDay, (from, to) => {
+      const date = localDateKey(from)
+      const key = `${date} ${s.hostId}`
+      const day = days.get(key) ?? { date, hostId: s.hostId, activeMs: 0, cost: 0 }
+      day.activeMs += to - from
+      days.set(key, day)
+    })
+  }
+  const hosts = [...acc.entries()].map(([hostId, a]) => ({
+    hostId,
+    hostname: names.get(hostId) ?? hostId.slice(0, 8),
+    activeMs: a.spans.reduce((n, s) => n + durationOf(s), 0),
+    sessions: a.sessions.size,
+    threads: a.threads.size,
+    firstTs: a.spans.reduce((n, s) => Math.min(n, s.start), Infinity),
+    lastTs: a.spans.reduce((n, s) => Math.max(n, s.end), 0),
+    tokens: 0,
+    unpricedTokens: 0,
+    cost: 0,
+  }))
+  hosts.sort((a, b) => b.activeMs - a.activeMs)
+  return {
+    hosts,
+    days: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)),
+    currency,
   }
 }
 

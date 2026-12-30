@@ -1,23 +1,39 @@
 {
  "groups": [
   {
-   "groupId": "7be9a63ab6d23cc3708ff3693546c7de",
+   "groupId": "5ca73d1d7bfd36de3f14968007f7da7c",
    "name": "atlas-chat",
    "origin": "git_remote",
    "forge": "github",
    "owner": "northwind-labs",
    "repo": "atlas-chat",
    "webUrl": "https://github.com/northwind-labs/atlas-chat",
-   "activeMs": 204873000,
-   "sessions": 128,
-   "threads": 253,
-   "projects": 6,
+   "activeMs": 426994000,
+   "sessions": 244,
+   "threads": 507,
+   "projects": 7,
    "pinnedProjects": 0,
    "firstTs": 1772448622000,
-   "lastTs": 1789742291000
+   "lastTs": 1789771117000
   },
   {
-   "groupId": "39eb0b9b1e0f7cdb4ac3adba0b1f2ee5",
+   "groupId": "12efed9324370379ed75b5ac4b507467",
+   "name": "census-pipeline",
+   "origin": "git_remote",
+   "forge": "github",
+   "owner": "northwind-labs",
+   "repo": "census-pipeline",
+   "webUrl": "https://github.com/northwind-labs/census-pipeline",
+   "activeMs": 152750000,
+   "sessions": 95,
+   "threads": 185,
+   "projects": 3,
+   "pinnedProjects": 0,
+   "firstTs": 1772641622000,
+   "lastTs": 1789749084000
+  },
+  {
+   "groupId": "434ced9ba710c902e7db8de06d1d208c",
    "name": "cc-insights",
    "origin": "git_remote",
    "forge": "github",
@@ -33,7 +49,7 @@
    "lastTs": 1789472874000
   },
   {
-   "groupId": "fe920c93c81ff8ee11d3fae607a0c55c",
+   "groupId": "68d0ac505ac2ac15064ab3654183ff50",
    "name": "skill-planner",
    "origin": "git_remote",
    "forge": "github",
@@ -49,7 +65,7 @@
    "lastTs": 1789083691000
   },
   {
-   "groupId": "8a5dc036482fb917f6a66339c91b5aa7",
+   "groupId": "78bf12aa89c40fa0983fb616b265e2e1",
    "name": "slm-finetune",
    "origin": "git_remote",
    "forge": "github",
@@ -65,7 +81,7 @@
    "lastTs": 1787838061000
   },
   {
-   "groupId": "f1bb7f135a2286ee9427249d9732dc13",
+   "groupId": "ea00d3c6bcca94e6066dfd7460a9c39e",
    "name": "atlas-chat-sdk",
    "origin": "git_remote",
    "forge": "github",
@@ -81,23 +97,7 @@
    "lastTs": 1789412755000
   },
   {
-   "groupId": "61a43d47731b4ae724831e733c02bd3f",
-   "name": "census-pipeline",
-   "origin": "git_remote",
-   "forge": "github",
-   "owner": "northwind-labs",
-   "repo": "census-pipeline",
-   "webUrl": "https://github.com/northwind-labs/census-pipeline",
-   "activeMs": 28626000,
-   "sessions": 24,
-   "threads": 40,
-   "projects": 2,
-   "pinnedProjects": 0,
-   "firstTs": 1772641622000,
-   "lastTs": 1788735659000
-  },
-  {
-   "groupId": "251e9c6ece2d873b547d6564a6d736f1",
+   "groupId": "868e8945075c867e0223913b1d01de99",
    "name": "glyphwright",
    "origin": "git_remote",
    "forge": "github",
@@ -113,7 +113,7 @@
    "lastTs": 1787343133000
   },
   {
-   "groupId": "a12b1e43fc4634c9c20a100d29410a79",
+   "groupId": "fa968c2b9d8e6ccd2f66db974d567895",
    "name": "pinecrest",
    "origin": "git_remote",
    "forge": "github",
@@ -129,7 +129,7 @@
    "lastTs": 1788695487000
   },
   {
-   "groupId": "6f15ca34dbfdc013e8bb46fe0cbd8e66",
+   "groupId": "b5606a4f273121c462222ec46a93fb55",
    "name": "tabula-rasa",
    "origin": "git_remote",
    "forge": "github",
@@ -145,7 +145,7 @@
    "lastTs": 1787667493000
   },
   {
-   "groupId": "39995b71ba3df308bf7dfdf883bf9509",
+   "groupId": "05686a8dabb7607acec6edcb544c2247",
    "name": "harbor-cli",
    "origin": "git_remote",
    "forge": "github",
@@ -161,7 +161,7 @@
    "lastTs": 1789467113000
   },
   {
-   "groupId": "5724f580aa010fb3455b3e1a391f1678",
+   "groupId": "1891ea6a9544a5fcc0261622e8848444",
    "name": "doc-classifier",
    "origin": "git_remote",
    "forge": "github",
@@ -177,7 +177,7 @@
    "lastTs": 1789143987000
   },
   {
-   "groupId": "6a3c21e37797f9e205bc26013341dfa2",
+   "groupId": "011ef09769e54608f7eb2dc1627b7182",
    "name": "seaglass",
    "origin": "git_remote",
    "forge": "gitlab.com",

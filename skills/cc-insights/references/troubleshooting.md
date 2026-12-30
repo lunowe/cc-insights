@@ -101,6 +101,12 @@ below are the ones where the named fix is not the whole story.
   call: back up the database file first, and compare `cci stats` before and
   after. `scripts/parity_ccusage.py` in the repo compares per-model tokens
   with ccusage.
+- **`costs not updated: could not download ...`:** pricing needs the ccusage
+  binary, downloaded once from registry.npmjs.org. Everything else keeps
+  working and the last costs stay. Behind a proxy or offline, put a ccusage
+  binary on the machine and set `CC_INSIGHTS_CCUSAGE` to its path, also for
+  the background job.
+- **A new model shows as unpriced:** `cci price update`.
 - **Old databases missing the cache-write tier in cost:** run `cci backfill`.
   It fills the column from logs still on disk.
 - **Uninstall:** `cci install --uninstall` removes only the background job.
