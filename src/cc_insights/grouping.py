@@ -75,9 +75,13 @@ _H = 3_600_000.0  # ms per hour
 # remote URL normalization
 # --------------------------------------------------------------------------
 
-# scp-like syntax: [user@]host:path, where path does NOT start with "/".
-# A real URL ("https://host/...") is excluded because its path starts with "/".
-_SCP_RE = re.compile(r"^(?:(?P<user>[^/@]+)@)?(?P<host>[^/:@]+):(?P<path>[^/].*)$")
+# scp-like syntax: [user@]host:path. Without a user the path does NOT start
+# with "/", or a Windows path ("C:/repo") would be a host called C.
+_SCP_RE = re.compile(r"^(?:(?P<user>[^/@]+)@)?(?P<host>[^/:@]+):(?P<path>(?(user).|[^/]).*)$")
+
+# The user name and password of a URL, before anything parses it: they may hold
+# characters a parser refuses, or follow a prefix it does not know ("gcrypt::").
+_USERINFO_RE = re.compile(r"://[^/]*@")
 
 # ssh/git are the same repository as https; normalizing them together is what
 # lets an ssh checkout and an https checkout of one repo share a group.
@@ -101,14 +105,14 @@ def normalize_remote(url: str | None) -> str | None:
     """
     if not isinstance(url, str):
         return None
-    text = url.strip()
+    text = _USERINFO_RE.sub("://", url.strip())
     if not text:
         return None
 
     if "://" in text:
         try:
             parts = urlsplit(text)
-        except ValueError:  # `https://user:pa[ss@host/...`: no evidence, not a crash
+        except ValueError:  # `https://[bad/repo`: no evidence, not a crash
             return None
         scheme = parts.scheme.lower()
         try:
@@ -122,6 +126,8 @@ def normalize_remote(url: str | None) -> str | None:
             return urlunsplit((scheme, "", path, "", "")) or None
         if scheme in _SSH_LIKE:
             scheme = "https"
+        if ":" in host:  # IPv6, which urlsplit returns without its brackets
+            host = f"[{host}]"
         netloc = f"{host}:{port}" if port else host
         if path and not path.startswith("/"):
             path = "/" + path

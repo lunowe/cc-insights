@@ -166,12 +166,18 @@ def dump(conn: sqlite3.Connection) -> tuple:
         ("/srv/git/repo.git", "/srv/git/repo"),
         ("", None),
         ("   ", None),
-        ("https://user:pa[ss@github.com/o/r.git", None),   # urlsplit refuses it
+        ("https://user:pa[ss@github.com/o/r.git", "https://github.com/o/r"),
+        ("https://[bad/repo", None),                       # urlsplit refuses it
+        ("gcrypt::https://user:hunter2@example.com/r", "gcrypt::https://example.com/r"),
+        ("deploy@example.com:/srv/git/repo.git", "https://example.com/srv/git/repo"),
+        ("C:/work/repo", "C:/work/repo"),
+        ("ssh://git@[fe80::1]:2222/team/api.git", "https://[fe80::1]:2222/team/api"),
         (None, None),
     ],
 )
 def test_normalize_remote(raw, expected):
     assert grouping.normalize_remote(raw) == expected
+    assert grouping.normalize_remote(expected) == expected   # the cached value is read again
 
 
 def test_normalize_remote_never_keeps_userinfo():
