@@ -149,6 +149,10 @@ Because nobody watches it run, git trouble changes nothing: a path that is no
 longer a repository, or a git that fails or hangs, keeps what was learned
 before. If grouping fails altogether, costs are still written.
 
+Git is only asked where a `.git` is found in the folder or above it. On macOS,
+reading in `~/Documents`, `~/Desktop` or `~/Downloads` opens a permission dialog
+and blocks until it is answered. A repository in there still causes one, once.
+
 `cci group auto` still does the same on request, and `--dry-run` shows the plan.
 
 ## Manual override
